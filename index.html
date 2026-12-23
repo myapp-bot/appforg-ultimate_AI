@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AppForge Studio Ultimate — Phase 1</title>
+<meta name="description" content="Gestion commerciale, CRM, catalogue, ventes, projets, licences et journal d'audit (HTML standalone).">
+<meta property="og:title" content="AppForge Studio Ultimate — Phase 1">
+<meta property="og:description" content="Gestion commerciale, CRM, catalogue, ventes, projets, licences et journal d'audit (HTML standalone).">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--p1:#2563eb;--p2:#7c3aed;--grad:linear-gradient(135deg,#2563eb,#7c3aed);--bg:#f4f5fb;--card:#fff;--tx:#18192b;--mu:#666c86;--bd:#e4e7f2;--r:12px;color-scheme:light}
+[data-theme=dark]{--bg:#0e1020;--card:#171a2e;--tx:#e9ebfa;--mu:#9da3c4;--bd:#2a2f4a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--bd);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-weight:800;font-size:18px;margin:0 8px 16px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+aside nav a,.soon{display:block;padding:9px 12px;border-radius:9px;color:var(--tx);text-decoration:none;margin:2px 0}
+aside nav a.active{background:var(--grad);color:#fff}
+.soon{color:var(--mu);cursor:default}
+.soon small{font-size:11px;background:var(--bd);padding:1px 6px;border-radius:6px;margin-left:4px}
+main{min-width:0;padding:22px 26px 100px}
+.top{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.top h1{font-size:22px;margin:0}
+.sub{color:var(--mu);font-size:13px;margin-top:2px;max-width:70ch}
+.right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gap{margin-top:12px}
+button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:7px 12px;border-radius:9px;cursor:pointer;white-space:nowrap}
+button.primary{background:var(--grad);color:#fff;border-color:transparent}
+button.ghost{background:transparent}
+button.small{padding:4px 9px;font-size:13px}
+button.on{background:var(--grad);color:#fff;border-color:transparent}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:9px;padding:8px 10px;width:100%}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:8px}
+label input,label select,label textarea{margin-top:4px}
+.check{display:flex;gap:8px;align-items:center;color:var(--tx)}
+.check input{width:auto;margin:0}
+.note{font-size:13px;color:var(--mu);margin:0 0 10px}
+.search{max-width:320px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:14px;border-top:3px solid var(--p1)}
+.kpi span{display:block;color:var(--mu);font-size:13px}
+.kpi strong{display:block;font-size:19px;margin:4px 0}
+.kpi small{color:var(--mu);font-size:12px}
+.kpi.ok{border-top-color:#16a34a}.kpi.warn{border-top-color:#f59e0b}.kpi.bad{border-top-color:#ef4444}
+.tablewrap{overflow-x:auto;border:1px solid var(--bd);border-radius:var(--r);background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--bd);vertical-align:middle;font-size:14px}
+th{color:var(--mu);font-weight:600;font-size:13px}
+.mu{color:var(--mu);font-size:13px}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--bd);color:var(--tx)}
+.badge.ok{background:#dcfce7;color:#166534}.badge.warn{background:#fef3c7;color:#92400e}.badge.danger{background:#fee2e2;color:#991b1b}.badge.info{background:#e0e7ff;color:#3730a3}
+[data-theme=dark] .badge.ok{background:#14532d;color:#bbf7d0}[data-theme=dark] .badge.warn{background:#78350f;color:#fde68a}[data-theme=dark] .badge.danger{background:#7f1d1d;color:#fecaca}[data-theme=dark] .badge.info{background:#312e81;color:#c7d2fe}
+.empty{padding:26px;text-align:center;color:var(--mu);border:1px dashed var(--bd);border-radius:var(--r)}
+.kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:10px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--bg);border:1px solid var(--bd);border-radius:var(--r);padding:8px;min-height:120px}
+.col h3{font-size:13px;margin:4px 4px 8px;color:var(--mu)}
+.lead{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px}
+.lead strong{display:block}.lead small{color:var(--mu)}.lead p{margin:6px 0;font-size:13px}
+.overlay{position:fixed;inset:0;background:rgba(10,12,25,.55);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
+.overlay.open{display:flex}
+.modal{background:var(--card);color:var(--tx);border-radius:14px;width:min(780px,100%);max-height:92vh;overflow:auto;border:1px solid var(--bd);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.modal>header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--bd)}
+.modal h2{margin:0;font-size:17px}
+.mbody{padding:16px 18px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.formgrid .full{grid-column:1/-1}
+footer.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+.line{display:grid;grid-template-columns:1.1fr 2fr .7fr 1fr .7fr auto;gap:6px;margin-bottom:6px}
+.line input,.line select{margin:0}
+.steps{padding-left:0;list-style:none;margin:0 0 14px}
+.steps li{padding:7px 10px;border-radius:8px;margin-bottom:4px;border:1px solid var(--bd);color:var(--mu)}
+.steps li.done{color:var(--tx);border-color:#16a34a}
+.steps li.cur{color:#fff;background:var(--grad);border-color:transparent}
+.menu a{display:block;padding:10px 12px;border-radius:9px;color:var(--tx);text-decoration:none}
+.menu a:hover{background:var(--bg)}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);padding:10px;border-radius:8px;font-size:12px;max-height:260px;overflow:auto}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);padding:10px 16px;border-radius:10px;color:#fff;background:#111827;z-index:99;display:none;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast.show{display:block}.toast.err{background:#b91c1c}.toast.ok{background:#15803d}
+.mnav{display:none}
+#printArea{display:none}
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr}
+  aside{display:none}
+  main{padding:16px 14px 110px}
+  .grid2,.formgrid{grid-template-columns:1fr}
+  .line{grid-template-columns:1fr 1fr}
+  .mnav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:40}
+  .mnav button{border:0;background:transparent;font-size:12px;padding:8px 2px}
+  .mnav button.on{color:#fff;background:var(--grad);border-radius:10px}
+  .search{max-width:none}
+}
+@media print{
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;padding:24px;color:#000;background:#fff}
+  #printArea table{min-width:0}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand">AppForge Studio</div>
+    <nav id="nav"></nav>
+  </aside>
+  <main>
+    <div class="top">
+      <div>
+        <h1 id="title"></h1>
+        <div class="sub" id="sub"></div>
+      </div>
+      <div class="right">
+        <div class="row" id="actions"></div>
+        <select data-change="user" id="userSel" aria-label="Profil actif" style="width:auto"></select>
+        <button data-act="toggleTheme" aria-label="Mode clair ou sombre">◐</button>
+      </div>
+    </div>
+    <div class="row gap" id="tabs"></div>
+    <div id="toolbar"></div>
+    <div id="body"></div>
+  </main>
+</div>
+<nav class="mnav" id="mnav"></nav>
+<div class="overlay" id="overlay"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<div id="printArea"></div>
+<input type="file" id="importFile" accept="application/json" hidden>
+
+<script>
+/* @domain-start */
+const Domain = (() => {
+  class DomainError extends Error {}
+  const fail = (m) => { throw new DomainError(m); };
+  const EPS = 0.005;
+  const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const pad = (n) => String(n).padStart(2, '0');
+  const isoDay = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const uid = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+  const trimmed = (d, k) => String(d[k] ?? '').trim();
+  const requireText = (v, msg) => { const s = String(v ?? '').trim(); if (!s) fail(msg); return s; };
+  const find = (arr, id, msg) => { const x = arr.find((e) => e.id === id); if (!x) fail(msg || 'Élément introuvable.'); return x; };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const sum = (arr, f) => round2(arr.reduce((s, x) => s + f(x), 0));
+  const pct = (v, msg) => { const n = Number(v) || 0; if (n < 0 || n > 100) fail(msg); return n; };
+
+  const RESOURCES = ['dashboard', 'crm', 'catalogue', 'ventes', 'paiements', 'projets', 'licences', 'admin', 'journal'];
+  const PERMS = {
+    'Administrateur': { dashboard: 'rw', crm: 'rw', catalogue: 'rw', ventes: 'rw', paiements: 'rw', projets: 'rw', licences: 'rw', admin: 'rw', journal: 'rw' },
+    'Direction': { dashboard: 'r', crm: 'r', catalogue: 'r', ventes: 'r', paiements: 'rw', projets: 'r', licences: 'r', admin: 'r', journal: 'r' },
+    'Commercial': { dashboard: 'r', crm: 'rw', catalogue: 'r', ventes: 'rw', paiements: 'r', projets: 'r' },
+    'Gestionnaire de projets': { dashboard: 'r', crm: 'r', ventes: 'r', projets: 'rw', licences: 'r' },
+    'Développeur': { projets: 'rw' },
+    'Responsable livraison': { ventes: 'r', projets: 'rw', licences: 'r' },
+    'Support': { crm: 'r', projets: 'r', licences: 'r' }
+  };
+  const ROLES = Object.keys(PERMS);
+  const LEAD_STAGES = ['Nouveau', 'Contacté', 'Besoin identifié', 'Offre présentée', 'Devis envoyé', 'Négociation', 'Gagné', 'Perdu'];
+  const LEAD_CLOSED = ['Gagné', 'Perdu'];
+  const PROJECT_STAGES = ['Analyse', 'Cahier des charges', 'Proposition', 'Devis accepté', 'Acompte reçu', 'Conception', 'Développement', 'Tests', 'Validation client', 'Livraison', 'Solde reçu', 'Maintenance'];
+  const QUOTE_FLOW = { 'brouillon': ['envoyé'], 'envoyé': ['accepté', 'refusé'], 'accepté': [], 'refusé': ['brouillon'] };
+  const ORDER_FLOW = { 'confirmée': ['en production'], 'en production': ['livrée'], 'livrée': [] };
+  const INVOICE_TYPES = ['acompte', 'solde', 'standard'];
+  const PRODUCT_TYPES = ['standard', 'sur mesure', 'prestation', 'extension', 'maintenance', 'support', 'renouvellement'];
+  const LICENSE_TYPES = ['essai 72 heures', 'mensuelle', 'annuelle', 'à vie'];
+  const UPDATABLE = {
+    clients: ['type', 'name', 'contact', 'email', 'phone', 'nif', 'stat', 'address'],
+    products: ['name', 'category', 'duration', 'description', 'status', 'licenseType'],
+    leads: ['name', 'company', 'email', 'phone', 'need', 'source'],
+    projects: ['name', 'deadline', 'notes']
+  };
+  const RES_OF = { clients: 'crm', leads: 'crm', products: 'catalogue', projects: 'projets' };
+
+  function emptyState() {
+    return { schema: 1, company: { name: '', nif: '', stat: '', address: '', phone: '', email: '' },
+      users: [{ id: 'usr-admin', name: 'Administrateur local', role: 'Administrateur' }], activeUserId: 'usr-admin',
+      counters: {}, clients: [], leads: [], products: [], quotes: [], orders: [], invoices: [], credits: [],
+      payments: [], projects: [], licenses: [], paymentModes: ['MVola', 'Espèces', 'Virement'], audit: [],
+      createdAt: new Date().toISOString() };
+  }
+  function activeUser(state) { return state.users.find((u) => u.id === state.activeUserId) || state.users[0]; }
+  function can(role, res, level = 'r') { const p = (PERMS[role] || {})[res] || ''; return level === 'r' ? p.length > 0 : p === 'rw'; }
+  function assertCan(state, res, level) {
+    const u = activeUser(state);
+    if (!u) fail('Aucun profil actif.');
+    if (!can(u.role, res, level)) fail(`Action refusée : le profil « ${u.role} » n'a pas le droit ${level === 'w' ? 'de modification' : 'de lecture'} sur « ${res} ».`);
+    return u;
+  }
+  function audit(state, action, entity, label, now = new Date()) {
+    const u = activeUser(state);
+    state.audit.push({ id: uid(), at: now.toISOString(), user: u ? u.name : '—', role: u ? u.role : '—', action, entity, label });
+  }
+  function nextNumber(state, prefix, now = new Date()) {
+    const y = now.getFullYear(); const k = `${prefix}-${y}`;
+    state.counters[k] = (state.counters[k] || 0) + 1;
+    return `${prefix}-${y}-${String(state.counters[k]).padStart(4, '0')}`;
+  }
+
+  /* Utilisateurs, profils, paramètres */
+  function createUser(state, d, now = new Date()) {
+    assertCan(state, 'admin', 'w');
+    const name = requireText(d.name, 'Nom de l’utilisateur obligatoire.');
+    if (!ROLES.includes(d.role)) fail('Profil inconnu.');
+    const u = { id: uid(), name, role: d.role };
+    state.users.push(u); audit(state, 'création', 'utilisateurs', name, now); return u;
+  }
+  function saveCompany(state, d, now = new Date()) {
+    assertCan(state, 'admin', 'w');
+    state.company = { name: requireText(d.name, 'Nom de l’entreprise obligatoire.'), nif: trimmed(d, 'nif'), stat: trimmed(d, 'stat'), address: trimmed(d, 'address'), phone: trimmed(d, 'phone'), email: trimmed(d, 'email') };
+    audit(state, 'modification', 'entreprise', state.company.name, now); return state.company;
+  }
+  function createPaymentMode(state, name, now = new Date()) {
+    assertCan(state, 'admin', 'w');
+    const n = requireText(name, 'Nom du mode de paiement obligatoire.');
+    if (state.paymentModes.some((m) => m.toLowerCase() === n.toLowerCase())) fail('Ce mode de paiement existe déjà.');
+    state.paymentModes.push(n); audit(state, 'création', 'modes de paiement', n, now); return n;
+  }
+
+  /* CRM */
+  function createClient(state, d, now = new Date()) {
+    assertCan(state, 'crm', 'w');
+    const name = requireText(d.name, 'Nom du client obligatoire.');
+    const c = { id: uid(), number: nextNumber(state, 'CLI', now), type: d.type === 'particulier' ? 'particulier' : 'entreprise', name,
+      contact: trimmed(d, 'contact'), email: trimmed(d, 'email'), phone: trimmed(d, 'phone'), nif: trimmed(d, 'nif'), stat: trimmed(d, 'stat'),
+      address: trimmed(d, 'address'), createdAt: isoDay(now), fromLeadId: d.fromLeadId || null };
+    state.clients.push(c); audit(state, 'création', 'clients', name, now); return c;
+  }
+  function createLead(state, d, now = new Date()) {
+    assertCan(state, 'crm', 'w');
+    const name = requireText(d.name, 'Nom du prospect obligatoire.');
+    const l = { id: uid(), name, company: trimmed(d, 'company'), email: trimmed(d, 'email'), phone: trimmed(d, 'phone'),
+      need: trimmed(d, 'need'), source: trimmed(d, 'source'), stage: 'Nouveau', clientId: null, createdAt: isoDay(now),
+      history: [{ at: isoDay(now), stage: 'Nouveau', comment: 'Création' }] };
+    state.leads.push(l); audit(state, 'création', 'prospects', name, now); return l;
+  }
+  function moveLead(state, id, stage, comment = '', now = new Date()) {
+    assertCan(state, 'crm', 'w');
+    const l = find(state.leads, id, 'Prospect introuvable.');
+    if (!LEAD_STAGES.includes(stage)) fail('Étape inconnue.');
+    if (LEAD_CLOSED.includes(l.stage)) fail('Un prospect clôturé ne peut plus changer d’étape.');
+    if (stage === l.stage) return l;
+    l.stage = stage; l.history.push({ at: isoDay(now), stage, comment: String(comment || '').trim() });
+    audit(state, 'changement d’étape', 'prospects', `${l.name} → ${stage}`, now); return l;
+  }
+  function convertLead(state, id, now = new Date()) {
+    assertCan(state, 'crm', 'w');
+    const l = find(state.leads, id, 'Prospect introuvable.');
+    if (l.clientId) fail('Ce prospect est déjà converti en client.');
+    const c = createClient(state, { type: l.company ? 'entreprise' : 'particulier', name: l.company || l.name,
+      contact: l.company ? l.name : '', email: l.email, phone: l.phone, fromLeadId: l.id }, now);
+    l.clientId = c.id; audit(state, 'conversion', 'prospects', `${l.name} → client ${c.number}`, now); return c;
+  }
+
+  /* Catalogue */
+  function createProduct(state, d, now = new Date()) {
+    assertCan(state, 'catalogue', 'w');
+    const name = requireText(d.name, 'Nom du produit obligatoire.');
+    const identifiant = requireText(d.identifiant, 'Identifiant produit obligatoire.');
+    if (state.products.some((p) => p.identifiant.toLowerCase() === identifiant.toLowerCase())) fail('Cet identifiant produit existe déjà.');
+    if (!PRODUCT_TYPES.includes(d.type)) fail('Type de produit inconnu.');
+    const price = round2(d.price);
+    if (!(price >= 0)) fail('Prix invalide.');
+    const licenseType = d.licenseType || '';
+    if (licenseType && !LICENSE_TYPES.includes(licenseType)) fail('Type de licence inconnu.');
+    const p = { id: uid(), name, identifiant, type: d.type, category: trimmed(d, 'category'), price, licenseType,
+      duration: trimmed(d, 'duration'), description: trimmed(d, 'description'), status: d.status === 'inactif' ? 'inactif' : 'actif', createdAt: isoDay(now) };
+    state.products.push(p); audit(state, 'création', 'produits', name, now); return p;
+  }
+  function updateEntity(state, coll, id, patch, now = new Date()) {
+    assertCan(state, RES_OF[coll] || 'admin', 'w');
+    if (!UPDATABLE[coll]) fail('Modification non autorisée sur ce type de données.');
+    const rec = find(state[coll], id, 'Élément introuvable.');
+    UPDATABLE[coll].forEach((k) => { if (k in patch) rec[k] = typeof patch[k] === 'string' ? patch[k].trim() : patch[k]; });
+    if (coll === 'products') {
+      if ('price' in patch) { const p = round2(patch.price); if (!(p >= 0)) fail('Prix invalide.'); rec.price = p; }
+      if (rec.status !== 'actif' && rec.status !== 'inactif') fail('Statut produit invalide.');
+    }
+    if (coll === 'clients' && !['particulier', 'entreprise'].includes(rec.type)) fail('Type de client invalide.');
+    if (!rec.name) fail('Le nom ne peut pas être vide.');
+    audit(state, 'modification', coll, rec.name, now); return rec;
+  }
+
+  /* Devis */
+  function computeLines(lines, globalDiscount = 0) {
+    const rows = (lines || []).map((l) => {
+      const qty = Number(l.qty); const pu = Number(l.price); const d = Number(l.discount) || 0;
+      const designation = String(l.designation ?? '').trim();
+      if (!designation || !(qty > 0)) fail('Chaque ligne doit avoir une désignation et une quantité supérieure à 0.');
+      if (!(pu >= 0)) fail('Prix unitaire invalide.');
+      if (d < 0 || d > 100) fail('Remise de ligne entre 0 et 100 %.');
+      return { designation, productId: l.productId || null, qty, price: round2(pu), discount: d, total: round2(qty * pu * (1 - d / 100)) };
+    });
+    if (!rows.length) fail('Le document doit contenir au moins une ligne.');
+    const subtotal = round2(rows.reduce((s, r) => s + r.total, 0));
+    const gd = pct(globalDiscount, 'Remise globale entre 0 et 100 %.');
+    const discount = round2(subtotal * gd / 100);
+    return { lines: rows, subtotal, globalDiscount: gd, discount, total: round2(subtotal - discount) };
+  }
+  function createQuote(state, d, now = new Date()) {
+    assertCan(state, 'ventes', 'w');
+    const client = find(state.clients, d.clientId, 'Client introuvable.');
+    const c = computeLines(d.lines, d.globalDiscount);
+    const q = { id: uid(), number: nextNumber(state, 'DEV', now), clientId: client.id, status: 'brouillon', revisions: 0,
+      createdAt: isoDay(now), validUntil: trimmed(d, 'validUntil'), paymentTerms: trimmed(d, 'paymentTerms'),
+      depositPct: pct(d.depositPct, 'Acompte entre 0 et 100 %.'), ...c };
+    state.quotes.push(q); audit(state, 'création', 'devis', q.number, now); return q;
+  }
+  function setQuoteStatus(state, id, status, now = new Date()) {
+    assertCan(state, 'ventes', 'w');
+    const q = find(state.quotes, id, 'Devis introuvable.');
+    if (!(QUOTE_FLOW[q.status] || []).includes(status)) fail(`Passage de « ${q.status} » à « ${status} » impossible.`);
+    if (q.status === 'refusé' && status === 'brouillon') q.revisions += 1;
+    q.status = status; audit(state, 'statut', 'devis', `${q.number} → ${status}`, now); return q;
+  }
+
+  /* Commandes */
+  function createOrderFromQuote(state, quoteId, now = new Date()) {
+    assertCan(state, 'ventes', 'w');
+    const q = find(state.quotes, quoteId, 'Devis introuvable.');
+    if (q.status !== 'accepté') fail('Seul un devis accepté peut devenir une commande.');
+    if (state.orders.some((o) => o.quoteId === q.id)) fail('Ce devis a déjà une commande.');
+    const o = { id: uid(), number: nextNumber(state, 'CMD', now), quoteId: q.id, quoteNumber: q.number, clientId: q.clientId,
+      lines: clone(q.lines), subtotal: q.subtotal, globalDiscount: q.globalDiscount, discount: q.discount, total: q.total,
+      depositPct: q.depositPct, status: 'confirmée', createdAt: isoDay(now) };
+    state.orders.push(o); audit(state, 'création', 'commandes', o.number, now); return o;
+  }
+  function setOrderStatus(state, id, status, now = new Date()) {
+    assertCan(state, 'ventes', 'w');
+    const o = find(state.orders, id, 'Commande introuvable.');
+    if (!(ORDER_FLOW[o.status] || []).includes(status)) fail(`Passage de « ${o.status} » à « ${status} » impossible.`);
+    o.status = status; audit(state, 'statut', 'commandes', `${o.number} → ${status}`, now); return o;
+  }
+
+  /* Factures, avoirs, paiements : montants séparés */
+  function invoiceCredits(state, id) { return sum(state.credits.filter((c) => c.invoiceId === id), (c) => c.amount); }
+  function invoiceNet(state, inv) { return round2(inv.amount - invoiceCredits(state, inv.id)); }
+  function invoicePaid(state, id) { return sum(state.payments.filter((p) => p.invoiceId === id && p.status === 'confirmé'), (p) => p.amount); }
+  function invoiceDue(state, inv) { return round2(invoiceNet(state, inv) - invoicePaid(state, inv.id)); }
+  function orderSummary(state, orderId) {
+    const o = find(state.orders, orderId, 'Commande introuvable.');
+    const invs = state.invoices.filter((i) => i.orderId === o.id);
+    const invoiced = sum(invs, (i) => invoiceNet(state, i));
+    const paid = sum(invs, (i) => invoicePaid(state, i.id));
+    return { total: o.total, invoiced, toInvoice: round2(o.total - invoiced), paid, due: round2(invoiced - paid), unpaidTotal: round2(o.total - paid) };
+  }
+  function createInvoice(state, d, now = new Date()) {
+    assertCan(state, 'ventes', 'w');
+    const o = find(state.orders, d.orderId, 'Commande introuvable.');
+    if (!INVOICE_TYPES.includes(d.type)) fail('Type de facture inconnu.');
+    const amount = round2(d.amount);
+    if (!(amount > 0)) fail('Le montant de la facture doit être supérieur à 0.');
+    const s = orderSummary(state, o.id);
+    if (amount > s.toInvoice + EPS) fail(`Montant supérieur au reste à facturer (${s.toInvoice}).`);
+    const inv = { id: uid(), number: nextNumber(state, 'FAC', now), orderId: o.id, clientId: o.clientId, type: d.type, amount,
+      issuedAt: isoDay(now), dueDate: trimmed(d, 'dueDate'), status: 'émise' };
+    state.invoices.push(inv); audit(state, 'émission', 'factures', `${inv.number} (${inv.type})`, now); return inv;
+  }
+  function createCredit(state, d, now = new Date()) {
+    assertCan(state, 'ventes', 'w');
+    const inv = find(state.invoices, d.invoiceId, 'Facture introuvable.');
+    const amount = round2(d.amount);
+    if (!(amount > 0)) fail('Le montant de l’avoir doit être supérieur à 0.');
+    const credited = invoiceCredits(state, inv.id);
+    if (amount > round2(inv.amount - credited) + EPS) fail('Montant supérieur à ce qui reste avoir sur cette facture.');
+    if (invoicePaid(state, inv.id) > round2(inv.amount - credited - amount) + EPS) fail('Cet avoir ferait passer la facture sous le montant déjà encaissé.');
+    const reason = requireText(d.reason, 'Motif de l’avoir obligatoire.');
+    const c = { id: uid(), number: nextNumber(state, 'AV', now), invoiceId: inv.id, amount, reason, issuedAt: isoDay(now) };
+    state.credits.push(c); audit(state, 'avoir', 'avoirs', `${c.number} sur ${inv.number}`, now); return c;
+  }
+  function createPayment(state, d, now = new Date()) {
+    assertCan(state, 'ventes', 'w');
+    const inv = find(state.invoices, d.invoiceId, 'Facture introuvable.');
+    const amount = round2(d.amount);
+    if (!(amount > 0)) fail('Le montant du paiement doit être supérieur à 0.');
+    const pending = sum(state.payments.filter((p) => p.invoiceId === inv.id && p.status === 'en attente'), (p) => p.amount);
+    const available = round2(invoiceDue(state, inv) - pending);
+    if (amount > available + EPS) fail(`Montant supérieur au solde disponible sur cette facture (${available}).`);
+    if (!state.paymentModes.includes(d.method)) fail('Mode de paiement inconnu.');
+    const reference = trimmed(d, 'reference');
+    if (d.method === 'MVola' && !reference) fail('Référence MVola obligatoire pour valider ultérieurement la transaction.');
+    const p = { id: uid(), number: nextNumber(state, 'PAY', now), invoiceId: inv.id, amount, method: d.method, reference,
+      proof: trimmed(d, 'proof'), status: 'en attente', createdAt: isoDay(now), confirmedAt: null, rejectReason: '' };
+    state.payments.push(p); audit(state, 'paiement déclaré', 'paiements', `${p.number} · ${amount}`, now); return p;
+  }
+  function confirmPayment(state, id, now = new Date()) {
+    assertCan(state, 'paiements', 'w');
+    const p = find(state.payments, id, 'Paiement introuvable.');
+    if (p.status !== 'en attente') fail('Seul un paiement en attente peut être confirmé.');
+    p.status = 'confirmé'; p.confirmedAt = isoDay(now);
+    audit(state, 'encaissement confirmé', 'paiements', p.number, now); return p;
+  }
+  function rejectPayment(state, id, reason, now = new Date()) {
+    assertCan(state, 'paiements', 'w');
+    const p = find(state.payments, id, 'Paiement introuvable.');
+    if (p.status !== 'en attente') fail('Seul un paiement en attente peut être rejeté.');
+    p.status = 'rejeté'; p.rejectReason = requireText(reason, 'Motif du rejet obligatoire.');
+    audit(state, 'paiement rejeté', 'paiements', p.number, now); return p;
+  }
+
+  /* Projets : circuit B, garde-fous financiers */
+  function createProject(state, d, now = new Date()) {
+    assertCan(state, 'projets', 'w');
+    const name = requireText(d.name, 'Nom du projet obligatoire.');
+    const personal = !!d.personal;
+    let clientId = null, orderId = null;
+    if (!personal) {
+      const c = find(state.clients, d.clientId, 'Client requis pour un projet client.');
+      clientId = c.id;
+      if (d.orderId) {
+        const o = find(state.orders, d.orderId, 'Commande introuvable.');
+        if (o.clientId !== c.id) fail('La commande ne correspond pas à ce client.');
+        orderId = o.id;
+      }
+    }
+    const p = { id: uid(), number: nextNumber(state, 'PRJ', now), name, personal, clientId, orderId,
+      stage: PROJECT_STAGES[0], deadline: trimmed(d, 'deadline'), notes: trimmed(d, 'notes'), createdAt: isoDay(now),
+      history: [{ at: isoDay(now), stage: PROJECT_STAGES[0], comment: 'Création' }] };
+    state.projects.push(p); audit(state, 'création', 'projets', name, now); return p;
+  }
+  const STAGE_GUARDS = {
+    'Acompte reçu': (state, p) => (!p.orderId ? 'Lier une commande avant ce passage.' : (orderSummary(state, p.orderId).paid > EPS ? null : 'Acompte non encaissé : le projet ne peut pas avancer.')),
+    'Conception': (state, p) => (!p.orderId ? 'Lier une commande avant la conception.' : (orderSummary(state, p.orderId).paid > EPS ? null : 'Acompte non encaissé : la conception ne peut pas démarrer.')),
+    'Solde reçu': (state, p) => (!p.orderId ? 'Lier une commande pour enregistrer le solde.' : (orderSummary(state, p.orderId).unpaidTotal > EPS ? 'Solde non encaissé.' : null))
+  };
+  function advanceProject(state, id, now = new Date()) {
+    assertCan(state, 'projets', 'w');
+    const p = find(state.projects, id, 'Projet introuvable.');
+    const i = PROJECT_STAGES.indexOf(p.stage);
+    if (i < 0 || i >= PROJECT_STAGES.length - 1) fail('Ce projet ne peut pas avancer.');
+    const next = PROJECT_STAGES[i + 1];
+    if (!p.personal && STAGE_GUARDS[next]) { const err = STAGE_GUARDS[next](state, p); if (err) fail(err); }
+    p.stage = next; p.history.push({ at: isoDay(now), stage: next, comment: '' });
+    audit(state, 'étape', 'projets', `${p.name} → ${next}`, now); return p;
+  }
+
+  /* Licences : lecture seule, rien n'est inventé */
+  /* Tableau de bord : KPI calculés à partir des données */
+  function prevMonth(m) { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 2, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; }
+  function kpis(state, now = new Date()) {
+    const day = isoDay(now), month = day.slice(0, 7), prev = prevMonth(month);
+    const invs = state.invoices;
+    const ca = sum(invs, (i) => invoiceNet(state, i));
+    const ventesMois = sum(invs.filter((i) => i.issuedAt.startsWith(month)), (i) => invoiceNet(state, i));
+    const ventesPrec = sum(invs.filter((i) => i.issuedAt.startsWith(prev)), (i) => invoiceNet(state, i));
+    const conf = state.payments.filter((p) => p.status === 'confirmé');
+    const encaisse = sum(conf, (p) => p.amount);
+    const encaisseMois = sum(conf.filter((p) => (p.confirmedAt || '').startsWith(month)), (p) => p.amount);
+    const creances = sum(invs, (i) => invoiceDue(state, i));
+    const impayes = sum(invs.filter((i) => i.dueDate && i.dueDate < day && invoiceDue(state, i) > EPS), (i) => invoiceDue(state, i));
+    const in30 = isoDay(new Date(now.getTime() + 30 * 864e5));
+    const lic = state.licenses || [];
+    return {
+      ca, ventesMois, ventesPrec, encaisse, encaisseMois, creances, impayes,
+      devisAttente: state.quotes.filter((q) => q.status === 'envoyé').length,
+      commandesEnCours: state.orders.filter((o) => o.status !== 'livrée').length,
+      projetsProduction: state.projects.filter((p) => ['Conception', 'Développement', 'Tests'].includes(p.stage)).length,
+      projetsRetard: state.projects.filter((p) => p.deadline && p.deadline < day && p.stage !== 'Maintenance').length,
+      livraisonsAttente: state.projects.filter((p) => ['Validation client', 'Livraison'].includes(p.stage)).length,
+      appsCommercialisees: state.products.filter((p) => p.type === 'standard' && p.status === 'actif').length,
+      licencesActives: lic.filter((l) => l.status === 'active').length,
+      licencesExpirant: lic.filter((l) => l.status === 'active' && l.expiresAt && l.expiresAt >= day && l.expiresAt <= in30).length
+    };
+  }
+
+  return { DomainError, RESOURCES, PERMS, ROLES, LEAD_STAGES, LEAD_CLOSED, PROJECT_STAGES, INVOICE_TYPES, PRODUCT_TYPES, LICENSE_TYPES,
+    emptyState, activeUser, can, assertCan, round2, isoDay, uid, computeLines, nextNumber, audit,
+    createUser, saveCompany, createPaymentMode, createClient, createLead, moveLead, convertLead,
+    createProduct, updateEntity, createQuote, setQuoteStatus, createOrderFromQuote, setOrderStatus, orderSummary,
+    createInvoice, createCredit, createPayment, confirmPayment, rejectPayment,
+    invoiceNet, invoicePaid, invoiceDue, createProject, advanceProject, kpis, prevMonth };
+})();
+/* @domain-end */
+
+/* ===================== INTERFACE ===================== */
+const APP = { KEY: 'asu_v1', THEME: 'asu_theme', WORKER: 'https://appforge-license-api.lalainaadclick.workers.dev' };
+const D = Domain;
+let S = loadState();
+const UI = { route: 'dashboard', tab: 'devis', crmTab: 'prospects', q: '' };
+let formHandler = null;
+
+const ROUTES = [
+  { id: 'dashboard', label: 'Tableau de bord', short: 'Accueil', res: 'dashboard' },
+  { id: 'crm', label: 'CRM', short: 'CRM', res: 'crm' },
+  { id: 'catalogue', label: 'Catalogue', short: 'Catalogue', res: 'catalogue' },
+  { id: 'ventes', label: 'Ventes', short: 'Ventes', res: 'ventes' },
+  { id: 'projets', label: 'Projets', short: 'Projets', res: 'projets' },
+  { id: 'licences', label: 'Licences', short: 'Licences', res: 'licences' },
+  { id: 'admin', label: 'Administration', short: 'Admin', res: 'admin' },
+  { id: 'journal', label: 'Journal d’audit', short: 'Journal', res: 'journal' }
+];
+const PHASE2 = ['Production', 'Livraisons', 'Support', 'Reporting', 'Cloud et synchronisation', 'Migration'];
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(APP.KEY);
+    if (raw) { const s = JSON.parse(raw); if (s && s.schema === 1) return s; }
+  } catch (e) { console.error(e); }
+  return D.emptyState();
+}
+function save() {
+  try { localStorage.setItem(APP.KEY, JSON.stringify(S)); return true; }
+  catch (e) { toast('Sauvegarde locale impossible (stockage plein ?). Exportez vos données.', 'err'); return false; }
+}
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(Number(n) || 0) + ' Ar';
+const dateFr = (iso) => (iso ? iso.split('-').reverse().join('/') : '—');
+const byId = (arr, id) => arr.find((x) => x.id === id);
+const clientName = (id) => { const c = byId(S.clients, id); return c ? c.name : '—'; };
+const W = (res) => D.can(D.activeUser(S).role, res, 'w');
+const R = (res) => D.can(D.activeUser(S).role, res, 'r');
+function badgeKind(t) {
+  if (/confirm|accept|livr|gagn|actif|active|soldé|payé/i.test(t)) return 'ok';
+  if (/attente|envoy|cours|production|nouveau|contact|brouillon|besoin|offre|négo|devis/i.test(t)) return 'warn';
+  if (/refus|rejet|perdu|inactif|retard|impay/i.test(t)) return 'danger';
+  return 'info';
+}
+const statusBadge = (t) => `<span class="badge ${badgeKind(t)}">${esc(t)}</span>`;
+const btn = (label, act, data = {}) => `<button class="small" data-act="${act}" ${Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${esc(label)}</button>`;
+const round2 = (n) => D.round2(n);
+
+function toast(msg, kind = 'ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `toast show ${kind}`;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { el.className = 'toast'; }, 3200);
+}
+function run(fn) {
+  try {
+    fn(); save(); toast('Enregistré.', 'ok'); render(); return true;
+  } catch (e) {
+    if (e instanceof D.DomainError) toast(e.message, 'err');
+    else { console.error(e); toast('Erreur inattendue : ' + e.message, 'err'); }
+    return false;
+  }
+}
+
+/* Tables et modales */
+function table(items, cols, opts = {}) {
+  const q = UI.q.trim().toLowerCase();
+  const textOf = opts.textOf || ((e) => Object.values(e).filter((v) => typeof v === 'string').join(' '));
+  const rows = items.filter((e) => !q || textOf(e).toLowerCase().includes(q));
+  if (!rows.length) return `<div class="empty">${q ? `Aucun résultat pour « ${esc(UI.q)} ».` : esc(opts.empty || 'Aucun élément pour le moment.')}</div>`;
+  return `<div class="tablewrap"><table><thead><tr>${cols.map((c) => `<th>${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${c.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function showModal(title, html) {
+  document.getElementById('modal').innerHTML = `<header><h2>${esc(title)}</h2><button class="ghost small" data-act="close" aria-label="Fermer">✕</button></header><div class="mbody">${html}</div>`;
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('modal').innerHTML = '';
+  formHandler = null;
+}
+function field(f) {
+  const req = f.required ? 'required' : '';
+  const wrap = f.full ? ' class="full"' : '';
+  if (f.type === 'note') return `<p class="note full">${esc(f.label)}</p>`;
+  if (f.type === 'select') {
+    const opts = (f.options || []).map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(f.value ?? '') ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
+    return `<label${wrap}>${esc(f.label)}<select name="${f.name}" ${req}>${opts}</select></label>`;
+  }
+  if (f.type === 'textarea') return `<label${wrap}>${esc(f.label)}<textarea name="${f.name}" rows="2">${esc(f.value ?? '')}</textarea></label>`;
+  if (f.type === 'checkbox') return `<label class="check full"><input type="checkbox" name="${f.name}" ${f.value ? 'checked' : ''}> ${esc(f.label)}</label>`;
+  return `<label${wrap}>${esc(f.label)}<input type="${f.type || 'text'}" name="${f.name}" value="${esc(f.value ?? '')}" ${f.step ? `step="${f.step}"` : ''} ${req}></label>`;
+}
+function openForm(o) {
+  const fields = o.fields || [];
+  const body = `<div class="formgrid">${fields.map(field).join('')}</div>${o.custom ? o.custom.html : ''}`;
+  formHandler = (fd, form) => {
+    const vals = {};
+    fields.forEach((f) => {
+      if (f.type === 'note') return;
+      vals[f.name] = f.type === 'checkbox' ? form.elements[f.name].checked : (fd[f.name] ?? '');
+    });
+    if (o.custom) vals.lines = o.custom.read(form);
+    if (run(() => o.submit(vals))) closeModal();
+  };
+  showModal(o.title, `<form id="mform">${body}<footer class="actions"><button type="button" class="ghost" data-act="close">Annuler</button><button class="primary" type="submit">${esc(o.submitLabel || 'Enregistrer')}</button></footer></form>`);
+}
+
+/* Pages */
+const PAGES = {};
+
+PAGES.dashboard = () => {
+  const k = D.kpis(S, new Date());
+  const today = D.isoDay();
+  const delta = k.ventesPrec ? ((k.ventesMois - k.ventesPrec) / k.ventesPrec * 100) : null;
+  const card = (l, v, s = '', c = '') => `<div class="kpi ${c}"><span>${esc(l)}</span><strong>${v}</strong>${s ? `<small>${s}</small>` : ''}</div>`;
+  const cards = [
+    card('Chiffre d’affaires net', money(k.ca), 'Factures émises moins avoirs'),
+    card('Ventes du mois', money(k.ventesMois), delta === null ? 'Pas de données le mois précédent' : `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} % vs mois précédent`),
+    card('Encaissements', money(k.encaisse), `Ce mois : ${money(k.encaisseMois)}`, 'ok'),
+    card('Créances clients', money(k.creances), 'Factures non soldées', k.creances > 0 ? 'warn' : ''),
+    card('Impayés', money(k.impayes), 'Échéance dépassée', k.impayes > 0 ? 'bad' : ''),
+    card('Devis en attente', k.devisAttente, 'Envoyés, sans réponse'),
+    card('Commandes en cours', k.commandesEnCours, 'Non livrées'),
+    card('Projets en production', k.projetsProduction, 'Conception, développement, tests'),
+    card('Projets en retard', k.projetsRetard, 'Échéance dépassée', k.projetsRetard ? 'bad' : ''),
+    card('Livraisons en attente', k.livraisonsAttente, 'Validation client ou livraison'),
+    card('Applications commercialisées', k.appsCommercialisees, 'Produits standard actifs'),
+    card('Licences actives', k.licencesActives, 'Reçues du serveur'),
+    card('Licences expirant (30 j)', k.licencesExpirant, '', k.licencesExpirant ? 'warn' : '')
+  ].join('');
+  const late = S.invoices.filter((i) => i.dueDate && i.dueDate < today && D.invoiceDue(S, i) > 0.005);
+  const lateP = S.projects.filter((p) => p.deadline && p.deadline < today && p.stage !== 'Maintenance');
+  const alerts = [
+    ...late.map((i) => `<li>Facture ${esc(i.number)} impayée (${money(D.invoiceDue(S, i))}), échue le ${dateFr(i.dueDate)}</li>`),
+    ...lateP.map((p) => `<li>Projet ${esc(p.name)} en retard (échéance ${dateFr(p.deadline)})</li>`)
+  ];
+  const empty = !S.clients.length && !S.invoices.length;
+  return {
+    title: 'Tableau de bord', sub: 'Tous les chiffres sont calculés à partir des données saisies. Aucun chiffre factice.',
+    actions: '', search: false,
+    body: () => `
+      ${empty ? `<div class="card"><h2>Bienvenue</h2><p class="note">Aucune donnée pour le moment. Vous pouvez saisir vos clients et produits, ou charger des données de démonstration (préfixées « [Démo] ») pour tester les workflows.</p>${W('admin') ? btn('Charger la démonstration', 'loadDemo') : ''}</div>` : ''}
+      <div class="kpis">${cards}</div>
+      <div class="grid2">
+        <div class="card"><h2>Alertes</h2>${alerts.length ? `<ul>${alerts.join('')}</ul>` : '<p class="mu">Aucune alerte.</p>'}</div>
+        <div class="card"><h2>Dernières opérations</h2>${S.audit.length ? `<ul>${S.audit.slice(-5).reverse().map((a) => `<li>${esc(a.action)} — ${esc(a.label)} <span class="mu">(${esc(a.user)})</span></li>`).join('')}</ul>` : '<p class="mu">Aucune opération.</p>'}</div>
+      </div>
+      <p class="note">Revenus récurrents et incidents support : non affichés. Ces modules sont prévus en Phase 2 et aucune donnée n’est simulée.</p>`
+  };
+};
+
+PAGES.crm = () => {
+  const tab = UI.crmTab;
+  const tabs = `<button class="${tab === 'prospects' ? 'on' : ''}" data-act="crmTab" data-v="prospects">Prospects (${S.leads.filter((l) => !l.clientId).length})</button><button class="${tab === 'clients' ? 'on' : ''}" data-act="crmTab" data-v="clients">Clients (${S.clients.length})</button>`;
+  const actions = W('crm') ? `<button class="primary" data-act="newLead">+ Prospect</button><button data-act="newClient">+ Client</button>` : '';
+  return {
+    title: 'CRM', sub: 'Un prospect se convertit en client sans ressaisie.', tabs, actions, search: true,
+    body: () => {
+      if (tab === 'clients') {
+        return table(S.clients, [
+          { h: 'Client', f: (c) => `<strong>${esc(c.name)}</strong><br><small class="mu">${esc(c.number)} · ${esc(c.type)}</small>` },
+          { h: 'Contact', f: (c) => esc(c.contact || '—') },
+          { h: 'E-mail', f: (c) => esc(c.email || '—') },
+          { h: 'Téléphone', f: (c) => esc(c.phone || '—') },
+          { h: 'NIF / STAT', f: (c) => esc([c.nif, c.stat].filter(Boolean).join(' / ') || '—') },
+          { h: '', f: (c) => (W('crm') ? btn('Modifier', 'editClient', { id: c.id }) : '') }
+        ], { textOf: (c) => [c.name, c.contact, c.email, c.phone, c.nif, c.stat].join(' '), empty: 'Aucun client. Convertissez un prospect ou créez un client.' });
+      }
+      const q = UI.q.trim().toLowerCase();
+      const leads = S.leads.filter((l) => !q || [l.name, l.company, l.need].join(' ').toLowerCase().includes(q));
+      const card = (l) => {
+        const closed = D.LEAD_CLOSED.includes(l.stage);
+        const cl = byId(S.clients, l.clientId);
+        return `<div class="lead"><strong>${esc(l.name)}</strong><small>${esc(l.company || 'Particulier')}${l.source ? ' · ' + esc(l.source) : ''}</small><p>${esc(l.need || '')}</p>
+          ${cl ? `<span class="badge ok">Client : ${esc(cl.number)}</span>` : (W('crm') ? btn('Convertir en client', 'convertLead', { id: l.id }) : '')}
+          ${W('crm') && !closed ? `<div class="gap"><select data-change="moveLead" data-id="${l.id}" aria-label="Étape">${D.LEAD_STAGES.map((s) => `<option value="${esc(s)}" ${s === l.stage ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>` : `<div class="gap">${statusBadge(l.stage)}</div>`}</div>`;
+      };
+      return `<div class="kanban">${D.LEAD_STAGES.map((st) => { const items = leads.filter((l) => l.stage === st); return `<div class="col"><h3>${esc(st)} · ${items.length}</h3>${items.map(card).join('')}</div>`; }).join('')}</div>`;
+    }
+  };
+};
+
+PAGES.catalogue = () => ({
+  title: 'Catalogue', sub: 'Applications standard, prestations sur mesure, maintenance et support. Une application peut être vendue à plusieurs clients.',
+  actions: W('catalogue') ? '<button class="primary" data-act="newProduct">+ Produit</button>' : '', search: true,
+  body: () => table(S.products, [
+    { h: 'Nom', f: (p) => `<strong>${esc(p.name)}</strong><br><small class="mu">${esc(p.identifiant)}</small>` },
+    { h: 'Type', f: (p) => esc(p.type) },
+    { h: 'Catégorie', f: (p) => esc(p.category || '—') },
+    { h: 'Prix', f: (p) => money(p.price) },
+    { h: 'Licence', f: (p) => esc(p.licenseType || '—') },
+    { h: 'Statut', f: (p) => statusBadge(p.status) },
+    { h: '', f: (p) => (W('catalogue') ? `<div class="row">${btn('Modifier', 'editProduct', { id: p.id })}${btn(p.status === 'actif' ? 'Désactiver' : 'Activer', 'toggleProduct', { id: p.id })}</div>` : '') }
+  ], { textOf: (p) => [p.name, p.identifiant, p.type, p.category].join(' '), empty: 'Aucun produit dans le catalogue.' })
+});
+
+function quoteRowActions(q) {
+  if (!W('ventes')) return btn('Imprimer', 'printQuote', { id: q.id });
+  const b = [];
+  if (q.status === 'brouillon') b.push(btn('Envoyer', 'quoteStatus', { id: q.id, status: 'envoyé' }));
+  if (q.status === 'envoyé') { b.push(btn('Accepté', 'quoteStatus', { id: q.id, status: 'accepté' })); b.push(btn('Refusé', 'quoteStatus', { id: q.id, status: 'refusé' })); }
+  if (q.status === 'refusé') b.push(btn('Réviser', 'quoteStatus', { id: q.id, status: 'brouillon' }));
+  if (q.status === 'accepté' && !S.orders.some((o) => o.quoteId === q.id)) b.push(btn('Créer la commande', 'quoteOrder', { id: q.id }));
+  b.push(btn('Imprimer', 'printQuote', { id: q.id }));
+  return `<div class="row">${b.join('')}</div>`;
+}
+function orderRowActions(o) {
+  if (!W('ventes')) return '';
+  const s = D.orderSummary(S, o.id); const b = [];
+  const hasInv = S.invoices.some((i) => i.orderId === o.id);
+  if (!hasInv && o.depositPct > 0) b.push(btn('Facture d’acompte', 'orderInvoice', { id: o.id, type: 'acompte' }));
+  if (s.toInvoice > EPS_UI) b.push(btn('Facturer le reste', 'orderInvoice', { id: o.id, type: 'solde' }));
+  if (o.status === 'confirmée') b.push(btn('En production', 'orderStatus', { id: o.id, status: 'en production' }));
+  if (o.status === 'en production') b.push(btn('Livrée', 'orderStatus', { id: o.id, status: 'livrée' }));
+  return `<div class="row">${b.join('')}</div>`;
+}
+const EPS_UI = 0.005;
+function invoiceRowActions(i) {
+  const due = D.invoiceDue(S, i); const net = D.invoiceNet(S, i); const b = [];
+  if (W('ventes') && due > EPS_UI) b.push(btn('Paiement', 'invoicePay', { id: i.id }));
+  if (W('ventes') && net > EPS_UI) b.push(btn('Avoir', 'invoiceCredit', { id: i.id }));
+  b.push(btn('Imprimer', 'printInvoice', { id: i.id }));
+  return `<div class="row">${b.join('')}</div>`;
+}
+function paymentRowActions(p) {
+  if (p.status !== 'en attente') return '';
+  const b = [];
+  if (W('paiements')) { b.push(btn('Confirmer', 'paymentConfirm', { id: p.id })); b.push(btn('Rejeter', 'paymentReject', { id: p.id })); }
+  return `<div class="row">${b.join('') || '<span class="mu">Validation réservée à la direction</span>'}</div>`;
+}
+
+PAGES.ventes = () => {
+  const t = UI.tab;
+  const tabs = [['devis', 'Devis'], ['commandes', 'Commandes'], ['factures', 'Factures'], ['paiements', 'Paiements'], ['avoirs', 'Avoirs']]
+    .map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="ventesTab" data-v="${k}">${l}</button>`).join('');
+  const actions = W('ventes') && t === 'devis' ? '<button class="primary" data-act="quoteNew">+ Devis</button>' : '';
+  const bodies = {
+    devis: () => table(S.quotes, [
+      { h: 'Numéro', f: (q) => `<strong>${esc(q.number)}</strong>${q.revisions ? `<br><small class="mu">révision ${q.revisions}</small>` : ''}` },
+      { h: 'Client', f: (q) => esc(clientName(q.clientId)) },
+      { h: 'Date', f: (q) => dateFr(q.createdAt) },
+      { h: 'Total', f: (q) => money(q.total) },
+      { h: 'Statut', f: (q) => statusBadge(q.status) },
+      { h: 'Actions', f: quoteRowActions }
+    ], { textOf: (q) => [q.number, clientName(q.clientId), q.status].join(' '), empty: 'Aucun devis. Créez-en un depuis un client.' }),
+    commandes: () => table(S.orders, [
+      { h: 'Numéro', f: (o) => `<strong>${esc(o.number)}</strong><br><small class="mu">devis ${esc(o.quoteNumber)}</small>` },
+      { h: 'Client', f: (o) => esc(clientName(o.clientId)) },
+      { h: 'Total', f: (o) => money(o.total) },
+      { h: 'Facturé', f: (o) => money(D.orderSummary(S, o.id).invoiced) },
+      { h: 'Encaissé', f: (o) => money(D.orderSummary(S, o.id).paid) },
+      { h: 'Solde dû', f: (o) => money(D.orderSummary(S, o.id).due) },
+      { h: 'Statut', f: (o) => statusBadge(o.status) },
+      { h: 'Actions', f: orderRowActions }
+    ], { textOf: (o) => [o.number, o.quoteNumber, clientName(o.clientId), o.status].join(' '), empty: 'Aucune commande. Acceptez un devis puis créez la commande.' }),
+    factures: () => table(S.invoices, [
+      { h: 'Numéro', f: (i) => `<strong>${esc(i.number)}</strong><br><small class="mu">${esc(i.type)}</small>` },
+      { h: 'Client', f: (i) => esc(clientName(i.clientId)) },
+      { h: 'Montant net', f: (i) => money(D.invoiceNet(S, i)) },
+      { h: 'Encaissé', f: (i) => money(D.invoicePaid(S, i.id)) },
+      { h: 'Dû', f: (i) => money(D.invoiceDue(S, i)) },
+      { h: 'Échéance', f: (i) => dateFr(i.dueDate) },
+      { h: 'Actions', f: invoiceRowActions }
+    ], { textOf: (i) => [i.number, i.type, clientName(i.clientId)].join(' '), empty: 'Aucune facture émise.' }),
+    paiements: () => table(S.payments, [
+      { h: 'Numéro', f: (p) => `<strong>${esc(p.number)}</strong><br><small class="mu">${dateFr(p.createdAt)}</small>` },
+      { h: 'Facture', f: (p) => esc((byId(S.invoices, p.invoiceId) || {}).number || '—') },
+      { h: 'Montant', f: (p) => money(p.amount) },
+      { h: 'Mode', f: (p) => esc(p.method) },
+      { h: 'Référence', f: (p) => esc(p.reference || '—') },
+      { h: 'Statut', f: (p) => statusBadge(p.status) + (p.rejectReason ? `<br><small class="mu">${esc(p.rejectReason)}</small>` : '') },
+      { h: 'Actions', f: paymentRowActions }
+    ], { textOf: (p) => [p.number, p.method, p.reference, p.status].join(' '), empty: 'Aucun paiement déclaré.' }),
+    avoirs: () => table(S.credits, [
+      { h: 'Numéro', f: (c) => `<strong>${esc(c.number)}</strong>` },
+      { h: 'Facture', f: (c) => esc((byId(S.invoices, c.invoiceId) || {}).number || '—') },
+      { h: 'Montant', f: (c) => money(c.amount) },
+      { h: 'Motif', f: (c) => esc(c.reason) },
+      { h: 'Date', f: (c) => dateFr(c.issuedAt) }
+    ], { textOf: (c) => [c.number, c.reason].join(' '), empty: 'Aucun avoir.' })
+  };
+  return { title: 'Ventes', sub: 'Montants facturés, encaissés et soldes dus sont séparés. Une facture émise ne se modifie pas : on passe par un avoir.', tabs, actions, search: true, body: bodies[t] || bodies.devis };
+};
+
+PAGES.projets = () => ({
+  title: 'Projets', sub: 'Circuit B : conception et développement sur mesure. Les garde-fous financiers bloquent certaines étapes tant que l’acompte ou le solde n’est pas encaissé.',
+  actions: W('projets') ? '<button class="primary" data-act="projectNew">+ Projet</button>' : '', search: true,
+  body: () => table(S.projects, [
+    { h: 'Projet', f: (p) => `<strong>${esc(p.name)}</strong><br><small class="mu">${esc(p.number)}</small>` },
+    { h: 'Client', f: (p) => (p.personal ? '<span class="badge info">Personnel</span>' : esc(clientName(p.clientId))) },
+    { h: 'Commande', f: (p) => { if (p.personal) return '—'; const o = byId(S.orders, p.orderId); return o ? esc(o.number) : '<span class="badge warn">non liée</span>'; } },
+    { h: 'Étape', f: (p) => `<span class="badge info">${esc(p.stage)}</span>` },
+    { h: 'Échéance', f: (p) => dateFr(p.deadline) },
+    { h: 'Actions', f: (p) => `<div class="row">${btn('Détail', 'projectDetail', { id: p.id })}${W('projets') && p.stage !== D.PROJECT_STAGES[D.PROJECT_STAGES.length - 1] ? btn('Étape suivante', 'projectAdvance', { id: p.id }) : ''}</div>` }
+  ], { textOf: (p) => [p.name, p.number, p.stage].join(' '), empty: 'Aucun projet.' })
+});
+
+PAGES.licences = () => ({
+  title: 'Licences', sub: 'Affichage des informations renvoyées par le worker licences. Aucune activation n’est simulée.',
+  actions: '', search: true,
+  body: () => `
+    <div class="card"><h2>Worker licences</h2><p class="mu">${esc(APP.WORKER)}</p>
+      <div class="row"><button data-act="checkWorker">Vérifier la connexion</button></div>
+      <p id="wstatus" class="mu"></p><pre id="wraw" hidden></pre></div>
+    <div class="card"><h2>Activation</h2><p class="note">Les routes d’activation, de statut et de jeton Cloud n’ont pas encore été testées depuis cette version. Tant qu’elles ne le sont pas, aucune licence n’est créée ici.</p></div>
+    ${table(S.licenses, [
+      { h: 'Produit', f: (l) => esc(l.product) },
+      { h: 'Licence', f: (l) => esc(l.type) },
+      { h: 'Statut', f: (l) => statusBadge(l.status) },
+      { h: 'Expiration', f: (l) => dateFr(l.expiresAt) },
+      { h: 'Appareil', f: (l) => esc(l.device || '—') },
+      { h: 'Droits Cloud', f: (l) => esc(l.cloud || '—') }
+    ], { textOf: (l) => [l.product, l.type, l.status].join(' '), empty: 'Aucune licence reçue du serveur.' })}`
+});
+
+PAGES.admin = () => {
+  const c = S.company; const ro = !W('admin'); const dis = ro ? 'disabled' : '';
+  const RES_LABEL = D.RESOURCES;
+  const matrix = `<div class="tablewrap"><table><thead><tr><th>Profil</th>${RES_LABEL.map((r) => `<th>${esc(r)}</th>`).join('')}</tr></thead><tbody>${D.ROLES.map((role) => `<tr><td>${esc(role)}</td>${RES_LABEL.map((r) => { const p = (D.PERMS[role] || {})[r] || ''; return `<td>${p === 'rw' ? 'L + É' : p === 'r' ? 'L' : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div><p class="note">L = lecture, É = écriture. Les droits sont vérifiés dans la couche domaine à chaque opération.</p>`;
+  const counters = Object.entries(S.counters).sort().map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('');
+  return {
+    title: 'Administration', sub: 'Entreprise, utilisateurs, profils, numérotation et sauvegardes.', actions: '', search: false,
+    body: () => `
+      <div class="grid2">
+        <div class="card"><h2>Entreprise</h2>
+          <form data-form="company"><div class="formgrid">
+            ${[['name', 'Nom'], ['nif', 'NIF'], ['stat', 'Numéro STAT'], ['address', 'Adresse'], ['phone', 'Téléphone'], ['email', 'E-mail']].map(([n, l]) => `<label>${l}<input name="${n}" value="${esc(c[n] || '')}" ${dis}></label>`).join('')}
+          </div><div class="row gap">${ro ? '' : '<button class="primary">Enregistrer</button>'}</div></form>
+        </div>
+        <div class="card"><h2>Modes de paiement</h2>
+          <div class="row">${S.paymentModes.map((m) => `<span class="badge info">${esc(m)}</span>`).join('')}</div>
+          ${ro ? '' : '<form data-form="paymentMode" class="row gap"><input name="name" placeholder="Nouveau mode" required style="max-width:240px"><button class="small">Ajouter</button></form>'}
+          <p class="note gap">MVola : validation manuelle obligatoire. BNI et Visa seront ajoutés plus tard.</p>
+        </div>
+      </div>
+      <div class="card"><h2>Utilisateurs et profils</h2>
+        ${table(S.users, [
+          { h: 'Nom', f: (u) => esc(u.name) },
+          { h: 'Profil', f: (u) => esc(u.role) },
+          { h: 'Session', f: (u) => (u.id === S.activeUserId ? '<span class="badge ok">Actif</span>' : '') }
+        ], { textOf: (u) => [u.name, u.role].join(' '), empty: 'Aucun utilisateur.' })}
+        <p class="note">Le profil actif se choisit en haut de l’écran. Ce sélecteur est local : il ne remplace pas une authentification serveur.</p>
+        ${ro ? '' : '<form data-form="user" class="row gap"><input name="name" placeholder="Nom" required style="max-width:240px"><select name="role" style="max-width:240px">' + D.ROLES.map((r) => `<option>${esc(r)}</option>`).join('') + '</select><button class="small">Ajouter</button></form>'}
+      </div>
+      <div class="card"><h2>Matrice des droits</h2>${matrix}</div>
+      <div class="card"><h2>Numérotation</h2>${counters ? `<div class="tablewrap"><table><thead><tr><th>Série</th><th>Dernier numéro</th></tr></thead><tbody>${counters}</tbody></table></div>` : '<p class="mu">Aucun document numéroté.</p>'}</div>
+      <div class="card"><h2>Sauvegarde et données</h2>
+        <p class="note">Exportez régulièrement une sauvegarde JSON. Elle servira aussi de base à la migration.</p>
+        <div class="row">
+          <button data-act="exportJson">Exporter la sauvegarde</button>
+          ${ro ? '' : '<button data-act="importPick">Importer une sauvegarde</button><button data-act="loadDemo">Charger la démonstration</button><button data-act="resetData">Effacer les données locales</button>'}
+        </div></div>`
+  };
+};
+
+PAGES.journal = () => ({
+  title: 'Journal d’audit', sub: 'Chaque opération enregistre l’utilisateur, le profil, l’action et l’objet concerné.', actions: '', search: true,
+  body: () => table([...S.audit].reverse(), [
+    { h: 'Date et heure', f: (a) => esc(new Date(a.at).toLocaleString('fr-FR')) },
+    { h: 'Utilisateur', f: (a) => esc(a.user) },
+    { h: 'Profil', f: (a) => esc(a.role) },
+    { h: 'Action', f: (a) => esc(a.action) },
+    { h: 'Entité', f: (a) => esc(a.entity) },
+    { h: 'Libellé', f: (a) => esc(a.label) }
+  ], { textOf: (a) => [a.user, a.action, a.entity, a.label].join(' '), empty: 'Journal vide.' })
+});
+
+/* Formulaires modaux */
+function lineRowHtml(p = {}) {
+  const opts = ['<option value="">— libre —</option>'].concat(S.products.filter((x) => x.status === 'actif').map((x) => `<option value="${esc(x.id)}" ${p.productId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`)).join('');
+  return `<div class="line" data-line>
+    <select name="l_prod" aria-label="Produit">${opts}</select>
+    <input name="l_des" placeholder="Désignation" value="${esc(p.designation || '')}" aria-label="Désignation">
+    <input name="l_qty" type="number" min="0" step="any" value="${esc(p.qty ?? 1)}" aria-label="Quantité">
+    <input name="l_price" type="number" min="0" step="any" value="${esc(p.price ?? 0)}" aria-label="Prix unitaire">
+    <input name="l_disc" type="number" min="0" max="100" step="any" value="${esc(p.discount ?? 0)}" aria-label="Remise %">
+    <button type="button" class="ghost small" data-act="removeLine" aria-label="Retirer la ligne">✕</button>
+  </div>`;
+}
+const lineReader = (form) => [...form.querySelectorAll('[data-line]')].map((r) => ({
+  productId: r.querySelector('[name=l_prod]').value || null,
+  designation: r.querySelector('[name=l_des]').value,
+  qty: r.querySelector('[name=l_qty]').value,
+  price: r.querySelector('[name=l_price]').value,
+  discount: r.querySelector('[name=l_disc]').value
+}));
+function openInvoiceForm(orderId, type = 'solde') {
+  const o = byId(S.orders, orderId); const s = D.orderSummary(S, orderId);
+  const pre = type === 'acompte' ? round2(o.total * (o.depositPct || 0) / 100) : s.toInvoice;
+  openForm({
+    title: `Facture · commande ${o.number}`, submitLabel: 'Émettre la facture',
+    fields: [
+      { type: 'note', label: `Reste à facturer : ${money(s.toInvoice)}. Une facture émise ne se modifie pas.` },
+      { name: 'type', label: 'Type', type: 'select', options: D.INVOICE_TYPES.map((t) => [t, t]), value: type },
+      { name: 'amount', label: 'Montant', type: 'number', step: 'any', required: true, value: pre },
+      { name: 'dueDate', label: 'Échéance', type: 'date' }
+    ],
+    submit: (v) => D.createInvoice(S, { orderId, type: v.type, amount: v.amount, dueDate: v.dueDate })
+  });
+}
+function openPaymentForm(invId) {
+  const inv = byId(S.invoices, invId);
+  const pending = S.payments.filter((p) => p.invoiceId === inv.id && p.status === 'en attente').reduce((s, p) => s + p.amount, 0);
+  const avail = round2(D.invoiceDue(S, inv) - pending);
+  openForm({
+    title: `Paiement · facture ${inv.number}`, submitLabel: 'Déclarer le paiement',
+    fields: [
+      { type: 'note', label: 'Le paiement reste « en attente » jusqu’à validation manuelle. Un justificatif ne vaut pas confirmation d’encaissement.' },
+      { name: 'amount', label: `Montant (disponible : ${money(avail)})`, type: 'number', step: 'any', required: true, value: avail },
+      { name: 'method', label: 'Mode', type: 'select', options: S.paymentModes.map((m) => [m, m]) },
+      { name: 'reference', label: 'Référence (obligatoire pour MVola)' },
+      { name: 'proof', label: 'Justificatif (numéro ou description)', type: 'textarea' }
+    ],
+    submit: (v) => D.createPayment(S, { invoiceId: inv.id, amount: v.amount, method: v.method, reference: v.reference, proof: v.proof })
+  });
+}
+
+/* Impression */
+function printDocument(title, meta, lines, totals, extra = '') {
+  const c = S.company;
+  const rows = lines.map((l) => `<tr><td style="border-bottom:1px solid #ccc;padding:6px">${esc(l.designation)}</td><td style="border-bottom:1px solid #ccc;padding:6px;text-align:right">${l.qty}</td><td style="border-bottom:1px solid #ccc;padding:6px;text-align:right">${money(l.price)}</td><td style="border-bottom:1px solid #ccc;padding:6px;text-align:right">${money(l.total)}</td></tr>`).join('');
+  document.getElementById('printArea').innerHTML = `
+    <h1 style="font-size:20px">${esc(title)}</h1>
+    <p><strong>${esc(c.name || 'Entreprise')}</strong><br>${esc(c.address || '')}<br>NIF ${esc(c.nif || '—')} · STAT ${esc(c.stat || '—')}</p>
+    ${meta}
+    <table style="width:100%;border-collapse:collapse;margin-top:12px"><thead><tr><th style="text-align:left;border-bottom:2px solid #000;padding:6px">Désignation</th><th style="text-align:right;border-bottom:2px solid #000;padding:6px">Qté</th><th style="text-align:right;border-bottom:2px solid #000;padding:6px">PU</th><th style="text-align:right;border-bottom:2px solid #000;padding:6px">Total</th></tr></thead><tbody>${rows}</tbody></table>
+    <div style="margin-top:12px;text-align:right">${totals}</div>
+    ${extra}`;
+  window.print();
+}
+function printQuote(id) {
+  const q = byId(S.quotes, id); const cl = byId(S.clients, q.clientId);
+  printDocument(`Devis ${q.number}`, `<p>Client : ${esc(cl ? cl.name : '—')}<br>Date : ${dateFr(q.createdAt)}${q.validUntil ? ` · Valide jusqu’au ${dateFr(q.validUntil)}` : ''}</p>`,
+    q.lines, `<p>Sous-total : ${money(q.subtotal)}<br>Remise globale (${q.globalDiscount} %) : ${money(q.discount)}<br><strong>Total : ${money(q.total)}</strong></p>`,
+    `<p>Acompte demandé : ${q.depositPct} %<br>Conditions : ${esc(q.paymentTerms || '—')}</p>`);
+}
+function printInvoice(id) {
+  const inv = byId(S.invoices, id); const o = byId(S.orders, inv.orderId); const cl = byId(S.clients, inv.clientId);
+  printDocument(`Facture ${inv.number}`, `<p>Client : ${esc(cl ? cl.name : '—')}<br>Date : ${dateFr(inv.issuedAt)} · Échéance : ${dateFr(inv.dueDate)}<br>Commande : ${esc(o ? o.number : '—')}</p>`,
+    [{ designation: `Facturation ${inv.type}`, qty: 1, price: inv.amount, total: inv.amount }],
+    `<p>Montant facturé : ${money(inv.amount)}<br>Avoirs : ${money(D.invoiceNet(S, inv) - inv.amount)}<br>Net : ${money(D.invoiceNet(S, inv))}<br>Encaissé : ${money(D.invoicePaid(S, inv.id))}<br><strong>Solde dû : ${money(D.invoiceDue(S, inv))}</strong></p>`);
+}
+
+/* Actions */
+const ACTIONS = {
+  close: () => closeModal(),
+  go: (ds) => { location.hash = '#/' + ds.v; },
+  more: () => {
+    const u = D.activeUser(S);
+    const links = ROUTES.filter((r) => D.can(u.role, r.res)).map((r) => `<a href="#/${r.id}">${esc(r.label)}</a>`).join('');
+    showModal('Menu', `<div class="menu">${links}</div><p class="note gap">Bientôt : ${PHASE2.map(esc).join(', ')}.</p>`);
+  },
+  toggleTheme: () => {
+    const el = document.documentElement; const dark = el.dataset.theme === 'dark';
+    el.dataset.theme = dark ? 'light' : 'dark'; localStorage.setItem(APP.THEME, el.dataset.theme);
+  },
+  crmTab: (ds) => { UI.crmTab = ds.v; UI.q = ''; render(); },
+  ventesTab: (ds) => { UI.tab = ds.v; UI.q = ''; render(); },
+
+  newLead: () => openForm({ title: 'Nouveau prospect', fields: [
+    { name: 'name', label: 'Nom du contact', required: true }, { name: 'company', label: 'Entreprise' },
+    { name: 'email', label: 'E-mail', type: 'email' }, { name: 'phone', label: 'Téléphone' },
+    { name: 'source', label: 'Source' }, { name: 'need', label: 'Besoin', type: 'textarea', full: true }
+  ], submit: (v) => D.createLead(S, v) }),
+  newClient: () => openForm({ title: 'Nouveau client', fields: clientFields(), submit: (v) => D.createClient(S, v) }),
+  editClient: (ds) => { const c = byId(S.clients, ds.id); openForm({ title: 'Modifier le client', fields: clientFields(c), submit: (v) => D.updateEntity(S, 'clients', c.id, v) }); },
+  convertLead: (ds) => run(() => D.convertLead(S, ds.id)),
+
+  newProduct: () => openForm({ title: 'Nouveau produit', fields: productFields(), submit: (v) => D.createProduct(S, v) }),
+  editProduct: (ds) => { const p = byId(S.products, ds.id); openForm({ title: 'Modifier le produit', fields: productFields(p, true), submit: (v) => D.updateEntity(S, 'products', p.id, v) }); },
+  toggleProduct: (ds) => { const p = byId(S.products, ds.id); run(() => D.updateEntity(S, 'products', p.id, { status: p.status === 'actif' ? 'inactif' : 'actif' })); },
+
+  quoteNew: () => {
+    if (!S.clients.length) return toast('Créez d’abord un client.', 'err');
+    openForm({
+      title: 'Nouveau devis', submitLabel: 'Créer le devis',
+      fields: [
+        { name: 'clientId', label: 'Client', type: 'select', required: true, options: S.clients.map((c) => [c.id, c.name]) },
+        { name: 'validUntil', label: 'Valide jusqu’au', type: 'date' },
+        { name: 'depositPct', label: 'Acompte (%)', type: 'number', value: 30 },
+        { name: 'globalDiscount', label: 'Remise globale (%)', type: 'number', value: 0 },
+        { name: 'paymentTerms', label: 'Conditions de paiement', type: 'textarea', full: true, value: 'Acompte à la commande, solde à la livraison.' }
+      ],
+      custom: { html: `<div class="card gap"><h2>Lignes</h2><div id="lines">${lineRowHtml()}</div><button type="button" class="small" data-act="addLine">+ Ligne</button></div>`, read: lineReader },
+      submit: (v) => D.createQuote(S, v)
+    });
+  },
+  addLine: (ds, el) => { el.closest('form').querySelector('#lines').insertAdjacentHTML('beforeend', lineRowHtml()); },
+  removeLine: (ds, el) => { const row = el.closest('[data-line]'); if (row && document.querySelectorAll('[data-line]').length > 1) row.remove(); },
+  quoteStatus: (ds) => run(() => D.setQuoteStatus(S, ds.id, ds.status)),
+  quoteOrder: (ds) => run(() => D.createOrderFromQuote(S, ds.id)),
+  printQuote: (ds) => printQuote(ds.id),
+  orderStatus: (ds) => run(() => D.setOrderStatus(S, ds.id, ds.status)),
+  orderInvoice: (ds) => openInvoiceForm(ds.id, ds.type),
+  invoicePay: (ds) => openPaymentForm(ds.id),
+  invoiceCredit: (ds) => {
+    const inv = byId(S.invoices, ds.id);
+    openForm({ title: `Avoir · facture ${inv.number}`, submitLabel: 'Émettre l’avoir',
+      fields: [
+        { type: 'note', label: 'Un avoir corrige une facture émise. La facture d’origine reste inchangée.' },
+        { name: 'amount', label: `Montant (net : ${money(D.invoiceNet(S, inv))})`, type: 'number', step: 'any', required: true, value: D.invoiceNet(S, inv) },
+        { name: 'reason', label: 'Motif', type: 'textarea', required: true, full: true }
+      ],
+      submit: (v) => D.createCredit(S, { invoiceId: inv.id, amount: v.amount, reason: v.reason }) });
+  },
+  printInvoice: (ds) => printInvoice(ds.id),
+  paymentConfirm: (ds) => run(() => D.confirmPayment(S, ds.id)),
+  paymentReject: (ds) => openForm({ title: 'Rejeter le paiement', submitLabel: 'Rejeter',
+    fields: [{ name: 'reason', label: 'Motif du rejet', type: 'textarea', required: true, full: true }],
+    submit: (v) => D.rejectPayment(S, ds.id, v.reason) }),
+
+  projectNew: () => openForm({ title: 'Nouveau projet', fields: [
+    { name: 'name', label: 'Nom du projet', required: true },
+    { name: 'personal', label: 'Projet personnel (masque les informations commerciales)', type: 'checkbox' },
+    { name: 'clientId', label: 'Client', type: 'select', options: [['', '— aucun —']].concat(S.clients.map((c) => [c.id, c.name])) },
+    { name: 'orderId', label: 'Commande liée', type: 'select', options: [['', '— aucune —']].concat(S.orders.map((o) => [o.id, `${o.number} · ${clientName(o.clientId)}`])) },
+    { name: 'deadline', label: 'Échéance', type: 'date' }
+  ], submit: (v) => D.createProject(S, v) }),
+  projectAdvance: (ds) => run(() => D.advanceProject(S, ds.id)),
+  projectDetail: (ds) => {
+    const p = byId(S.projects, ds.id); const idx = D.PROJECT_STAGES.indexOf(p.stage);
+    showModal(p.name, `<ol class="steps">${D.PROJECT_STAGES.map((s, i) => `<li class="${i < idx ? 'done' : i === idx ? 'cur' : ''}">${esc(s)}</li>`).join('')}</ol>
+      <h2 style="font-size:15px">Historique</h2><ul>${p.history.map((h) => `<li>${dateFr(h.at)} — ${esc(h.stage)} ${esc(h.comment || '')}</li>`).join('')}</ul>`);
+  },
+
+  checkWorker: async () => {
+    const el = document.getElementById('wstatus'); const raw = document.getElementById('wraw');
+    el.textContent = 'Vérification…';
+    try {
+      const r = await fetch(APP.WORKER + '/v1/config', { cache: 'no-store' });
+      const text = await r.text();
+      el.textContent = r.ok ? `Worker joignable (HTTP ${r.status}). Réponse brute ci-dessous.` : `Le worker répond avec une erreur (HTTP ${r.status}).`;
+      raw.hidden = false; raw.textContent = text.slice(0, 2000);
+    } catch (e) {
+      el.textContent = `Worker injoignable : ${e.message}. Les licences restent non vérifiées.`;
+      raw.hidden = true;
+    }
+  },
+
+  exportJson: () => {
+    const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `appforge-studio-sauvegarde-${D.isoDay()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('Sauvegarde téléchargée.', 'ok');
+  },
+  importPick: () => document.getElementById('importFile').click(),
+  loadDemo: () => {
+    if ((S.clients.length || S.invoices.length) && !confirm('Des données existent déjà. Ajouter la démonstration quand même ?')) return;
+    run(() => seedDemo());
+  },
+  resetData: () => {
+    if (!confirm('Effacer toutes les données locales ? Une copie de sécurité sera conservée dans ce navigateur.')) return;
+    if (!confirm('Confirmer la suppression définitive ?')) return;
+    try { localStorage.setItem(APP.KEY + '_before_reset', JSON.stringify(S)); } catch (e) { /* stockage plein : on continue */ }
+    S = D.emptyState(); run(() => {});
+  }
+};
+
+const FORMS = {
+  company: (form) => { const fd = Object.fromEntries(new FormData(form)); run(() => D.saveCompany(S, fd)); },
+  user: (form) => { const fd = Object.fromEntries(new FormData(form)); if (run(() => D.createUser(S, fd))) form.reset(); },
+  paymentMode: (form) => { const fd = Object.fromEntries(new FormData(form)); if (run(() => D.createPaymentMode(S, fd.name))) form.reset(); }
+};
+const CHANGES = {
+  moveLead: (ds, el) => run(() => D.moveLead(S, ds.id, el.value)),
+  user: (ds, el) => { S.activeUserId = el.value; save(); render(); }
+};
+
+function clientFields(c = {}) {
+  return [
+    { name: 'type', label: 'Type', type: 'select', options: [['entreprise', 'Entreprise'], ['particulier', 'Particulier']], value: c.type || 'entreprise' },
+    { name: 'name', label: 'Nom', required: true, value: c.name || '' },
+    { name: 'contact', label: 'Contact', value: c.contact || '' },
+    { name: 'email', label: 'E-mail', type: 'email', value: c.email || '' },
+    { name: 'phone', label: 'Téléphone', value: c.phone || '' },
+    { name: 'nif', label: 'NIF', value: c.nif || '' },
+    { name: 'stat', label: 'Numéro STAT', value: c.stat || '' },
+    { name: 'address', label: 'Adresse', type: 'textarea', full: true, value: c.address || '' }
+  ];
+}
+function productFields(p = {}, edit = false) {
+  const f = [
+    { name: 'name', label: 'Nom', required: true, value: p.name || '' },
+    { name: 'identifiant', label: 'Identifiant produit', required: !edit, value: p.identifiant || '' },
+    { name: 'type', label: 'Type', type: 'select', options: D.PRODUCT_TYPES.map((t) => [t, t]), value: p.type || 'standard' },
+    { name: 'category', label: 'Catégorie', value: p.category || '' },
+    { name: 'price', label: 'Prix (Ar)', type: 'number', step: 'any', value: p.price ?? 0 },
+    { name: 'licenseType', label: 'Type de licence', type: 'select', options: [['', '— aucun —']].concat(D.LICENSE_TYPES.map((t) => [t, t])), value: p.licenseType || '' },
+    { name: 'duration', label: 'Durée', value: p.duration || '' },
+    { name: 'status', label: 'Statut', type: 'select', options: [['actif', 'Actif'], ['inactif', 'Inactif']], value: p.status || 'actif' },
+    { name: 'description', label: 'Description', type: 'textarea', full: true, value: p.description || '' }
+  ];
+  return edit ? f.filter((x) => x.name !== 'identifiant' && x.name !== 'type') : f;
+}
+
+/* Démonstration : tout passe par le domaine, données préfixées [Démo] */
+function seedDemo() {
+  const now = new Date();
+  const ago = (n) => new Date(now.getTime() - n * 864e5);
+  const ahead = (n) => new Date(now.getTime() + n * 864e5);
+  if (!S.company.name) S.company = { ...S.company, name: 'AppForge Studio (démo)', address: 'Antananarivo, Madagascar' };
+  const c1 = D.createClient(S, { type: 'entreprise', name: '[Démo] Société Ravo', contact: 'Contact démo', email: 'contact@example.com' }, ago(45));
+  const c2 = D.createClient(S, { type: 'particulier', name: '[Démo] Client particulier', contact: 'Contact démo' }, ago(40));
+  const p1 = D.createProduct(S, { name: '[Démo] Gestion de stock', identifiant: 'APP-STOCK', type: 'standard', category: 'Gestion', price: 350000, licenseType: 'annuelle', duration: '12 mois', description: 'Application standard de démonstration', status: 'actif' }, ago(60));
+  D.createProduct(S, { name: '[Démo] Application sur mesure', identifiant: 'SUR-MESURE', type: 'sur mesure', category: 'Développement', price: 0, status: 'actif' }, ago(60));
+  const lead = D.createLead(S, { name: 'Contact démo', company: '[Démo] Boutique', need: 'Gestion des ventes', source: 'Facebook' }, ago(10));
+  D.moveLead(S, lead.id, 'Besoin identifié', 'Démo', ago(8));
+
+  const accepted = (client, lines, date, dep = 30) => {
+    const q = D.createQuote(S, { clientId: client.id, lines, depositPct: dep, globalDiscount: 0, paymentTerms: 'Démo' }, date);
+    D.setQuoteStatus(S, q.id, 'envoyé', date); D.setQuoteStatus(S, q.id, 'accepté', date);
+    return q;
+  };
+  const q1 = accepted(c1, [
+    { productId: p1.id, designation: p1.name, qty: 1, price: p1.price, discount: 0 },
+    { designation: 'Formation (démo)', qty: 1, price: 150000, discount: 0 }
+  ], ago(44));
+  const o1 = D.createOrderFromQuote(S, q1.id, ago(43));
+  const acompte = D.createInvoice(S, { orderId: o1.id, type: 'acompte', amount: round2(o1.total * o1.depositPct / 100), dueDate: D.isoDay(ago(30)) }, ago(43));
+  const pay1 = D.createPayment(S, { invoiceId: acompte.id, amount: acompte.amount, method: 'MVola', reference: 'DEMO-MVOLA-001', proof: 'Capture démo' }, ago(42));
+  D.confirmPayment(S, pay1.id, ago(42));
+  const rest = D.orderSummary(S, o1.id).toInvoice;
+  const solde = D.createInvoice(S, { orderId: o1.id, type: 'solde', amount: rest, dueDate: D.isoDay(ahead(20)) }, ago(5));
+  D.createPayment(S, { invoiceId: solde.id, amount: round2(rest / 2), method: 'Espèces' }, now);
+
+  const q2 = accepted(c2, [{ designation: 'Site vitrine (démo)', qty: 1, price: 200000, discount: 0 }], ago(40));
+  const o2 = D.createOrderFromQuote(S, q2.id, ago(39));
+  D.createInvoice(S, { orderId: o2.id, type: 'standard', amount: o2.total, dueDate: D.isoDay(ago(10)) }, ago(39));
+
+  const pr = D.createProject(S, { name: '[Démo] Gestion de stock — Ravo', personal: false, clientId: c1.id, orderId: o1.id, deadline: D.isoDay(ahead(60)) }, ago(38));
+  for (let i = 0; i < 5; i++) D.advanceProject(S, pr.id, ago(3));
+  D.createProject(S, { name: '[Démo] Outil interne', personal: true, deadline: D.isoDay(ago(5)) }, ago(20));
+}
+
+/* Rendu */
+function renderUserSelect(u) {
+  document.getElementById('userSel').innerHTML = S.users.map((x) => `<option value="${esc(x.id)}" ${x.id === u.id ? 'selected' : ''}>${esc(x.name)} · ${esc(x.role)}</option>`).join('');
+}
+function render() {
+  const u = D.activeUser(S);
+  const allowed = ROUTES.filter((r) => D.can(u.role, r.res));
+  if (!allowed.some((r) => r.id === UI.route)) UI.route = allowed[0] ? allowed[0].id : 'journal';
+  if (location.hash !== '#/' + UI.route) history.replaceState(null, '', '#/' + UI.route);
+  document.getElementById('nav').innerHTML = allowed.map((r) => `<a href="#/${r.id}" class="${r.id === UI.route ? 'active' : ''}">${esc(r.label)}</a>`).join('')
+    + PHASE2.map((p) => `<span class="soon">${esc(p)}<small>bientôt</small></span>`).join('');
+  document.getElementById('mnav').innerHTML = allowed.slice(0, 4).map((r) => `<button class="${r.id === UI.route ? 'on' : ''}" data-act="go" data-v="${r.id}">${esc(r.short)}</button>`).join('') + '<button data-act="more">Plus</button>';
+  const page = PAGES[UI.route]();
+  document.getElementById('title').textContent = page.title;
+  document.getElementById('sub').textContent = page.sub || '';
+  document.getElementById('actions').innerHTML = page.actions || '';
+  document.getElementById('tabs').innerHTML = page.tabs || '';
+  document.getElementById('toolbar').innerHTML = page.search ? `<input class="search" data-q placeholder="Rechercher…" aria-label="Rechercher" value="${esc(UI.q)}">` : '';
+  document.getElementById('body').innerHTML = page.body();
+  renderUserSelect(u);
+}
+function renderBody() { document.getElementById('body').innerHTML = PAGES[UI.route]().body(); }
+function route() {
+  const m = location.hash.match(/^#\/([a-z]+)/);
+  UI.route = m ? m[1] : 'dashboard';
+  UI.q = '';
+  closeModal();
+  render();
+}
+
+/* Événements */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-act]');
+  if (!t) return;
+  const fn = ACTIONS[t.dataset.act];
+  if (!fn) return;
+  if (t.tagName !== 'A') e.preventDefault();
+  fn(t.dataset, t);
+});
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (el.name === 'l_prod') {
+    const row = el.closest('[data-line]'); const p = byId(S.products, el.value);
+    if (p && row) { row.querySelector('[name=l_des]').value = p.name; row.querySelector('[name=l_price]').value = p.price; }
+    return;
+  }
+  const t = el.closest && el.closest('[data-change]');
+  if (t && CHANGES[t.dataset.change]) CHANGES[t.dataset.change](t.dataset, el);
+});
+document.addEventListener('input', (e) => {
+  if (e.target.matches && e.target.matches('[data-q]')) { UI.q = e.target.value; renderBody(); }
+});
+document.addEventListener('submit', (e) => {
+  const f = e.target;
+  if (f.id === 'mform' && formHandler) { e.preventDefault(); formHandler(Object.fromEntries(new FormData(f)), f); return; }
+  if (f.dataset && f.dataset.form && FORMS[f.dataset.form]) { e.preventDefault(); FORMS[f.dataset.form](f); }
+});
+document.getElementById('overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+document.getElementById('importFile').addEventListener('change', (e) => {
+  const el = e.target; const f = el.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const obj = JSON.parse(r.result);
+      const lists = ['users', 'clients', 'products', 'leads', 'quotes', 'orders', 'invoices', 'credits', 'payments', 'projects', 'licenses', 'audit', 'paymentModes'];
+      if (!obj || obj.schema !== 1 || lists.some((k) => !Array.isArray(obj[k]))) throw new Error('format de sauvegarde non reconnu');
+      if (!confirm('Remplacer les données actuelles par cette sauvegarde ? L’état actuel sera conservé dans ce navigateur.')) return;
+      try { localStorage.setItem(APP.KEY + '_before_import', JSON.stringify(S)); } catch (err) { /* stockage plein */ }
+      S = obj; run(() => {});
+    } catch (err) { toast('Fichier invalide : ' + err.message, 'err'); }
+    el.value = '';
+  };
+  r.readAsText(f);
+});
+
+window.addEventListener('hashchange', route);
+(function init() {
+  const theme = localStorage.getItem(APP.THEME);
+  if (theme) document.documentElement.dataset.theme = theme;
+  route();
+})();
+</script>
+</body>
+</html>

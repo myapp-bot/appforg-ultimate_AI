@@ -1,0 +1,6 @@
+{
+  "name": "AppForge Studio Ultimate — Phase 1",
+  "description": "Gestion commerciale, CRM, catalogue, ventes, projets, licences et journal d'audit (HTML standalone).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

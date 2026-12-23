@@ -1,0 +1,6 @@
+{
+  "name": "appforge-studio-ultimate-tests",
+  "private": true,
+  "scripts": { "test": "node domain.test.js ../index.html && node ui.test.js ../index.html" },
+  "devDependencies": { "jsdom": "^24.0.0" }
+}
