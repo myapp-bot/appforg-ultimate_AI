@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, Mail, MessageSquare, Plus, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, Mail, MessageSquare, Plus, Share2, Sparkles } from 'lucide-react';
 import {
   buildCsv,
   can,
@@ -39,6 +39,7 @@ export function CrmView({
   onUpdateClient,
   onNewQuoteForClient,
   onStartBlueprint,
+  onShareClient,
 }: {
   state: WorkspaceState;
   member: MemberRecord;
@@ -49,49 +50,24 @@ export function CrmView({
   onUpdateClient: (id: string, d: { type: 'entreprise' | 'particulier'; name: string; contact: string; email: string; phone: string; nif: string; stat: string; address: string; archived?: boolean }) => Promise<boolean>;
   onNewQuoteForClient: (clientId: string) => void;
   onStartBlueprint?: (preset: { leadId?: string; clientId?: string }) => void;
+  onShareClient?: (client: ClientRecord) => void;
 }) {
   const canWrite = can(member.role, 'crm', 'w');
   const cur = state.config.currency || 'Ar';
   const [tab, setTab] = useState<'prospects' | 'clients'>('prospects');
   const [leadView, setLeadView] = useState<'kanban' | 'list'>('kanban');
   const [q, setQ] = useState('');
+  const [leadStageFilter, setLeadStageFilter] = useState('tous');
+  const [leadSourceFilter, setLeadSourceFilter] = useState('');
+  const [leadSort, setLeadSort] = useState<'recent' | 'value_desc' | 'value_asc' | 'name'>('recent');
+  const [clientTypeFilter, setClientTypeFilter] = useState<'tous' | 'entreprise' | 'particulier'>('tous');
+  const [balanceFilter, setBalanceFilter] = useState<'tous' | 'due' | 'clean'>('tous');
+  const [clientSort, setClientSort] = useState<'name' | 'ca_desc' | 'due_desc' | 'recent'>('name');
   const [showArchived, setShowArchived] = useState(false);
 
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [clientModal, setClientModal] = useState<{ open: boolean; editing: ClientRecord | null }>({ open: false, editing: null });
   const [detailClient, setDetailClient] = useState<ClientRecord | null>(null);
-
-  const filteredLeads = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return state.leads.filter(
-      (l) =>
-        !term ||
-        [l.name, l.company, l.email, l.phone, l.source, l.need, l.stage]
-          .join(' ')
-          .toLowerCase()
-          .includes(term)
-    );
-  }, [state.leads, q]);
-
-  const filteredClients = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return state.clients.filter((c) => {
-      if (!showArchived && c.archived) return false;
-      if (!term) return true;
-      return [c.number, c.name, c.contact, c.email, c.phone, c.nif, c.stat, c.address]
-        .join(' ')
-        .toLowerCase()
-        .includes(term);
-    });
-  }, [state.clients, q, showArchived]);
-
-  const exportClientsCsv = () => {
-    const csv = buildCsv(
-      ['Numéro', 'Type', 'Nom', 'Contact', 'E-mail', 'Téléphone', 'NIF', 'STAT', 'Adresse', 'Archivé'],
-      filteredClients.map((c) => [c.number, c.type, c.name, c.contact, c.email, c.phone, c.nif, c.stat, c.address, c.archived ? 'Oui' : 'Non'])
-    );
-    downloadTextFile('appforge-clients.csv', csv, 'text/csv;charset=utf-8');
-  };
 
   const clientStats = (clientId: string) => {
     const invs = state.invoices.filter((i) => i.clientId === clientId);
@@ -99,6 +75,62 @@ export function CrmView({
     const paid = round2(invs.reduce((s, i) => s + invoicePaid(state, i.id), 0));
     const due = round2(invs.reduce((s, i) => s + invoiceDue(state, i), 0));
     return { invoiced, paid, due };
+  };
+
+  const leadSources = useMemo(
+    () => [...new Set(state.leads.map((l) => l.source).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
+    [state.leads]
+  );
+
+  const filteredLeads = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const list = state.leads.filter((l) => {
+      if (leadStageFilter !== 'tous' && l.stage !== leadStageFilter) return false;
+      if (leadSourceFilter && l.source !== leadSourceFilter) return false;
+      if (!term) return true;
+      return [l.name, l.company, l.email, l.phone, l.source, l.need, l.stage]
+        .join(' ')
+        .toLowerCase()
+        .includes(term);
+    });
+    return [...list].sort((a, b) => {
+      if (leadSort === 'value_desc') return (b.estimatedValue || 0) - (a.estimatedValue || 0);
+      if (leadSort === 'value_asc') return (a.estimatedValue || 0) - (b.estimatedValue || 0);
+      if (leadSort === 'name') return (a.company || a.name).localeCompare(b.company || b.name, 'fr');
+      return b.createdDay.localeCompare(a.createdDay);
+    });
+  }, [state.leads, q, leadStageFilter, leadSourceFilter, leadSort]);
+
+  const filteredClients = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const list = state.clients.filter((c) => {
+      if (!showArchived && c.archived) return false;
+      if (clientTypeFilter !== 'tous' && c.type !== clientTypeFilter) return false;
+      if (balanceFilter !== 'tous') {
+        const due = clientStats(c.id).due;
+        if (balanceFilter === 'due' && due <= 0.005) return false;
+        if (balanceFilter === 'clean' && due > 0.005) return false;
+      }
+      if (!term) return true;
+      return [c.number, c.name, c.contact, c.email, c.phone, c.nif, c.stat, c.address]
+        .join(' ')
+        .toLowerCase()
+        .includes(term);
+    });
+    return [...list].sort((a, b) => {
+      if (clientSort === 'ca_desc') return clientStats(b.id).invoiced - clientStats(a.id).invoiced;
+      if (clientSort === 'due_desc') return clientStats(b.id).due - clientStats(a.id).due;
+      if (clientSort === 'recent') return b.number.localeCompare(a.number);
+      return a.name.localeCompare(b.name, 'fr');
+    });
+  }, [state.clients, state.invoices, state.payments, state.credits, q, showArchived, clientTypeFilter, balanceFilter, clientSort]);
+
+  const exportClientsCsv = () => {
+    const csv = buildCsv(
+      ['Numéro', 'Type', 'Nom', 'Contact', 'E-mail', 'Téléphone', 'NIF', 'STAT', 'Adresse', 'Archivé'],
+      filteredClients.map((c) => [c.number, c.type, c.name, c.contact, c.email, c.phone, c.nif, c.stat, c.address, c.archived ? 'Oui' : 'Non'])
+    );
+    downloadTextFile('appforge-clients.csv', csv, 'text/csv;charset=utf-8');
   };
 
   return (
@@ -141,18 +173,60 @@ export function CrmView({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SearchBar
-          value={q}
-          onChange={setQ}
-          placeholder={tab === 'prospects' ? 'Rechercher nom, société, e-mail, source, étape…' : 'Rechercher nom, numéro, NIF, téléphone…'}
-        />
-        {tab === 'clients' && (
-          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-            <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
-            Afficher les clients archivés
-          </label>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchBar
+            value={q}
+            onChange={setQ}
+            placeholder={tab === 'prospects' ? 'Rechercher nom, société, source, étape…' : 'Rechercher nom, numéro, NIF, tél…'}
+          />
+          {tab === 'prospects' ? (
+            <>
+              <Select aria-label="Étape prospect" className="w-auto" value={leadStageFilter} onChange={(e) => setLeadStageFilter(e.target.value)}>
+                <option value="tous">Toutes étapes</option>
+                {LEAD_STAGES.map((st) => <option key={st} value={st}>{st}</option>)}
+              </Select>
+              <Select aria-label="Source prospect" className="w-auto" value={leadSourceFilter} onChange={(e) => setLeadSourceFilter(e.target.value)}>
+                <option value="">Toutes sources</option>
+                {leadSources.map((src) => <option key={src} value={src}>{src}</option>)}
+              </Select>
+              <Select aria-label="Tri prospects" className="w-auto" value={leadSort} onChange={(e) => setLeadSort(e.target.value as typeof leadSort)}>
+                <option value="recent">Tri : Plus récents</option>
+                <option value="value_desc">Tri : Valeur décroissante</option>
+                <option value="value_asc">Tri : Valeur croissante</option>
+                <option value="name">Tri : Nom A→Z</option>
+              </Select>
+            </>
+          ) : (
+            <>
+              <Select aria-label="Type client" className="w-auto" value={clientTypeFilter} onChange={(e) => setClientTypeFilter(e.target.value as typeof clientTypeFilter)}>
+                <option value="tous">Tous types</option>
+                <option value="entreprise">Entreprise</option>
+                <option value="particulier">Particulier</option>
+              </Select>
+              <Select aria-label="Solde client" className="w-auto" value={balanceFilter} onChange={(e) => setBalanceFilter(e.target.value as typeof balanceFilter)}>
+                <option value="tous">Tous soldes</option>
+                <option value="due">Avec solde dû</option>
+                <option value="clean">Soldé (0 dû)</option>
+              </Select>
+              <Select aria-label="Tri clients" className="w-auto" value={clientSort} onChange={(e) => setClientSort(e.target.value as typeof clientSort)}>
+                <option value="name">Tri : Nom A→Z</option>
+                <option value="ca_desc">Tri : CA décroissant</option>
+                <option value="due_desc">Tri : Solde dû décroissant</option>
+                <option value="recent">Tri : Plus récents</option>
+              </Select>
+              <label className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+                Archivés
+              </label>
+            </>
+          )}
+        </div>
+        <div className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
+          {tab === 'prospects'
+            ? `${filteredLeads.length} prospect(s) · Potentiel : ${formatMoney(filteredLeads.reduce((s, x) => s + (x.estimatedValue || 0), 0), cur)}`
+            : `${filteredClients.length} client(s) · Dû total : ${formatMoney(filteredClients.reduce((s, c) => s + clientStats(c.id).due, 0), cur)}`}
+        </div>
       </div>
 
       {tab === 'prospects' ? (
@@ -323,6 +397,11 @@ export function CrmView({
                     </td>
                     <td className="px-4 py-2.5">
                       <div className="flex justify-end gap-1.5">
+                        {onShareClient && (
+                          <Button size="sm" variant="ghost" title="Partager fiche client" onClick={() => onShareClient(c)}>
+                            <Share2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
                         <Button size="sm" variant="ghost" onClick={() => setDetailClient(c)}>Fiche 360°</Button>
                         {canWrite && (
                           <Button size="sm" variant="secondary" onClick={() => setClientModal({ open: true, editing: c })}>
@@ -384,6 +463,7 @@ export function CrmView({
                 }
               : undefined
           }
+          onShareClient={onShareClient ? () => onShareClient(detailClient) : undefined}
           onToggleArchive={async () => {
             const ok = await onUpdateClient(detailClient.id, { ...detailClient, archived: !detailClient.archived });
             if (ok) setDetailClient(null);
@@ -554,6 +634,7 @@ function Client360Modal({
   onClose,
   onNewQuote,
   onStartBlueprint,
+  onShareClient,
   onToggleArchive,
 }: {
   client: ClientRecord;
@@ -564,6 +645,7 @@ function Client360Modal({
   onClose: () => void;
   onNewQuote: () => void;
   onStartBlueprint?: () => void;
+  onShareClient?: () => void;
   onToggleArchive: () => Promise<void>;
 }) {
   const cur = state.config.currency || 'Ar';
@@ -612,6 +694,11 @@ function Client360Modal({
             </a>
           )}
           <div className="ml-auto flex flex-wrap gap-2">
+            {onShareClient && (
+              <Button size="sm" variant="secondary" onClick={onShareClient}>
+                <Share2 className="h-3.5 w-3.5" /> Partager fiche
+              </Button>
+            )}
             {onStartBlueprint && canWriteDesign && (
               <Button size="sm" variant="secondary" onClick={onStartBlueprint}>
                 <Sparkles className="h-3.5 w-3.5" /> Concevoir

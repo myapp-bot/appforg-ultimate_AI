@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   agingReceivables,
+  APP_VERSION,
   auditV3Compliance,
   buildCsv,
   checkProjectStageGuard,
@@ -357,6 +358,10 @@ test('isValidPin4, règle bidirectionnelle owner_master et auditV3Compliance', (
   assert.equal(checks.find((c) => c.id === 'v3-collab-mode')?.ok, false);
   assert.equal(checks.find((c) => c.id === 'v3-device-caps')?.ok, false);
   assert.equal(checks.find((c) => c.id === 'v3-cloud-quotas')?.ok, true);
+});
+
+test('APP_VERSION est configuré en v1.0.0', () => {
+  assert.equal(APP_VERSION, 'v1.0.0');
 });
 
 console.log(`\n${passed} tests V3 réussis.`);

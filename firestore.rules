@@ -238,7 +238,7 @@ service cloud.firestore {
 
     function isValidQuote(d) {
       return d.keys().hasAll(['number', 'clientId', 'status', 'revisions', 'subtotal', 'total', 'lines', 'createdDay', 'createdAt', 'updatedAt', 'createdBy'])
-        && d.keys().hasOnly(['number', 'clientId', 'status', 'revisions', 'validUntil', 'paymentTerms', 'notes', 'depositPct', 'globalDiscount', 'taxRate', 'taxAmount', 'subtotal', 'discount', 'total', 'lines', 'createdDay', 'createdAt', 'updatedAt', 'createdBy'])
+        && d.keys().hasOnly(['number', 'clientId', 'status', 'revisions', 'validUntil', 'paymentTerms', 'notes', 'depositPct', 'globalDiscount', 'taxRate', 'taxAmount', 'subtotal', 'discount', 'total', 'lines', 'blueprintId', 'includeBlueprintAnnex', 'createdDay', 'createdAt', 'updatedAt', 'createdBy'])
         && d.number is string && d.number.size() >= 1 && d.number.size() <= 40
         && isValidId(d.clientId)
         && d.status in ['brouillon', 'envoyé', 'accepté', 'refusé']
@@ -254,6 +254,8 @@ service cloud.firestore {
         && isOptNum(d, 'discount') && (!('discount' in d) || d.discount >= 0)
         && d.total is number && d.total >= 0
         && d.lines is list && d.lines.size() >= 1 && d.lines.size() <= 50 && d.lines[0] is map
+        && isOptStr(d, 'blueprintId', 128)
+        && isOptBool(d, 'includeBlueprintAnnex')
         && isIsoDay(d.createdDay)
         && d.createdAt is timestamp
         && d.updatedAt is timestamp
@@ -618,7 +620,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           isAdmin() ||
-          (existing().status == 'brouillon' && incoming().diff(existing()).affectedKeys().hasOnly(['clientId', 'status', 'validUntil', 'paymentTerms', 'notes', 'depositPct', 'globalDiscount', 'taxRate', 'taxAmount', 'subtotal', 'discount', 'total', 'lines', 'updatedAt'])) ||
+          (existing().status == 'brouillon' && incoming().diff(existing()).affectedKeys().hasOnly(['clientId', 'status', 'validUntil', 'paymentTerms', 'notes', 'depositPct', 'globalDiscount', 'taxRate', 'taxAmount', 'subtotal', 'discount', 'total', 'lines', 'blueprintId', 'includeBlueprintAnnex', 'updatedAt'])) ||
           (existing().status == 'envoyé' && incoming().status in ['accepté', 'refusé'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
           (existing().status == 'refusé' && incoming().status == 'brouillon' && incoming().revisions == existing().revisions + 1 && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'revisions', 'updatedAt']))
         );

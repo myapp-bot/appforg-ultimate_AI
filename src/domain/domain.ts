@@ -29,6 +29,7 @@ export const EPS = 0.005;
 export const DEFAULT_WORKER_URL = 'https://appforge-license-api.lalainaadclick.workers.dev';
 export const CANONICAL_PRODUCT_ID = 'APPFORGE-STUDIO';
 export const DISPLAY_APP_NAME = 'AppForge Studio Business Ultimate';
+export const APP_VERSION = 'v1.0.0';
 export const TRIAL_HOURS_V3 = 168; // 7 × 24h — AppForge V3 reference
 export const DEFAULT_LICENSE_CLOUD_BYTES = 100 * 1024 * 1024; // 100 Mio
 export const DEFAULT_TRIAL_CLOUD_BYTES = 5 * 1024 * 1024; // 5 Mio
@@ -60,6 +61,7 @@ export const RESOURCES: ResourceKey[] = [
   'reporting',
   'admin',
   'journal',
+  'guide',
 ];
 
 export const PERMS: Record<Role, Partial<Record<ResourceKey, PermLevel>>> = {
@@ -76,6 +78,7 @@ export const PERMS: Record<Role, Partial<Record<ResourceKey, PermLevel>>> = {
     reporting: 'rw',
     admin: 'rw',
     journal: 'rw',
+    guide: 'r',
   },
   Direction: {
     dashboard: 'r',
@@ -90,6 +93,7 @@ export const PERMS: Record<Role, Partial<Record<ResourceKey, PermLevel>>> = {
     reporting: 'rw',
     admin: 'r',
     journal: 'r',
+    guide: 'r',
   },
   Commercial: {
     dashboard: 'r',
@@ -101,6 +105,7 @@ export const PERMS: Record<Role, Partial<Record<ResourceKey, PermLevel>>> = {
     projets: 'r',
     licences: 'r',
     reporting: 'r',
+    guide: 'r',
   },
   'Gestionnaire de projets': {
     dashboard: 'r',
@@ -112,6 +117,7 @@ export const PERMS: Record<Role, Partial<Record<ResourceKey, PermLevel>>> = {
     licences: 'r',
     operations: 'rw',
     reporting: 'r',
+    guide: 'r',
   },
   Développeur: {
     conception: 'rw',
@@ -119,6 +125,7 @@ export const PERMS: Record<Role, Partial<Record<ResourceKey, PermLevel>>> = {
     projets: 'rw',
     licences: 'r',
     operations: 'rw',
+    guide: 'r',
   },
   'Responsable livraison': {
     crm: 'r',
@@ -128,6 +135,7 @@ export const PERMS: Record<Role, Partial<Record<ResourceKey, PermLevel>>> = {
     projets: 'rw',
     licences: 'r',
     operations: 'rw',
+    guide: 'r',
   },
   Support: {
     crm: 'r',
@@ -136,6 +144,7 @@ export const PERMS: Record<Role, Partial<Record<ResourceKey, PermLevel>>> = {
     projets: 'r',
     licences: 'r',
     operations: 'rw',
+    guide: 'r',
   },
 };
 
@@ -459,6 +468,14 @@ export function invoicePending(state: Pick<WorkspaceState, 'payments'>, invoiceI
 
 export function invoiceDue(state: Pick<WorkspaceState, 'credits' | 'payments'>, inv: InvoiceRecord): number {
   return round2(invoiceNet(state, inv) - invoicePaid(state, inv.id));
+}
+
+export function clientBalanceDue(state: Pick<WorkspaceState, 'invoices' | 'credits' | 'payments'>, clientId: string): number {
+  return round2(
+    state.invoices
+      .filter((inv) => inv.clientId === clientId)
+      .reduce((s, inv) => s + invoiceDue(state, inv), 0)
+  );
 }
 
 export function invoiceStatusLabel(

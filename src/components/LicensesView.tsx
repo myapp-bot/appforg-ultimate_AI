@@ -12,6 +12,7 @@ import {
   Plus,
   Printer,
   RefreshCw,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -107,6 +108,7 @@ export function LicensesView({
   onCreateLocalLicense,
   onUpdateLocalLicense,
   onPrintLicense,
+  onShareLicense,
   onOpenAssistant,
   notify,
 }: {
@@ -137,12 +139,18 @@ export function LicensesView({
     comment: string
   ) => Promise<boolean>;
   onPrintLicense: (lic: LicenseRecord) => void;
+  onShareLicense?: (lic: LicenseRecord) => void;
   onOpenAssistant?: (initialPrompt: string) => void;
   notify: (text: string, kind?: 'ok' | 'err' | 'info') => void;
 }) {
   const canWrite = can(member.role, 'licences', 'w');
   const [tab, setTab] = useState<'dossiers' | 'cf_licenses' | 'cf_policies' | 'cf_trials' | 'renewals' | 'rules'>('dossiers');
   const [q, setQ] = useState('');
+  const [licStatusFilter, setLicStatusFilter] = useState('tous');
+  const [licModeFilter, setLicModeFilter] = useState('tous');
+  const [licPlanFilter, setLicPlanFilter] = useState('tous');
+  const [licCloudFilter, setLicCloudFilter] = useState<'tous' | 'cloud' | 'local' | 'expiring'>('tous');
+  const [licSort, setLicSort] = useState<'recent' | 'expiry_asc' | 'devices_desc' | 'client'>('recent');
 
   // Public worker probe
   const [probeBusy, setProbeBusy] = useState(false);
@@ -389,14 +397,26 @@ export function LicensesView({
 
   const filteredLocal = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return state.licenses.filter((l) => {
+    const list = state.licenses.filter((l) => {
+      if (licStatusFilter !== 'tous' && l.status !== licStatusFilter) return false;
+      if (licModeFilter !== 'tous' && l.licenseMode !== licModeFilter) return false;
+      if (licPlanFilter !== 'tous' && l.type !== licPlanFilter) return false;
+      if (licCloudFilter === 'cloud' && !l.cloudEnabled) return false;
+      if (licCloudFilter === 'local' && l.cloudEnabled) return false;
+      if (licCloudFilter === 'expiring' && !isLicenseExpiring(l.expiresAt, l.status)) return false;
       if (!term) return true;
       return [l.number, l.licenseKey, l.productCode, l.productName, clientName(l.clientId), l.type, l.licenseMode, l.status, l.paymentReference || '']
         .join(' ')
         .toLowerCase()
         .includes(term);
     });
-  }, [state.licenses, state.clients, q]);
+    return [...list].sort((a, b) => {
+      if (licSort === 'expiry_asc') return (a.expiresAt || '9999-12-31').localeCompare(b.expiresAt || '9999-12-31');
+      if (licSort === 'devices_desc') return (b.maxDevices || 0) - (a.maxDevices || 0);
+      if (licSort === 'client') return clientName(a.clientId).localeCompare(clientName(b.clientId), 'fr');
+      return b.number.localeCompare(a.number);
+    });
+  }, [state.licenses, state.clients, q, licStatusFilter, licModeFilter, licPlanFilter, licCloudFilter, licSort]);
 
   const activeLocalCount = state.licenses.filter((l) => l.status === 'active' && !isLicenseExpiredDate(l.expiresAt, l.status)).length;
   const expiringLicensesList = useMemo(
@@ -693,7 +713,42 @@ export function LicensesView({
       {/* TAB 1: Commercial tracking dossiers in Firebase */}
       {tab === 'dossiers' && (
         <div className="space-y-3">
-          <SearchBar value={q} onChange={setQ} placeholder="Rechercher produit, client, mode, référence paiement…" />
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center gap-2">
+              <SearchBar value={q} onChange={setQ} placeholder="Produit, client, mode, réf. paiement…" />
+              <Select aria-label="Statut licence" className="w-auto" value={licStatusFilter} onChange={(e) => setLicStatusFilter(e.target.value)}>
+                <option value="tous">Tous statuts</option>
+                <option value="active">Active</option>
+                <option value="revoked">Révoquée</option>
+                <option value="expired">Expirée</option>
+              </Select>
+              <Select aria-label="Mode V3" className="w-auto" value={licModeFilter} onChange={(e) => setLicModeFilter(e.target.value)}>
+                <option value="tous">Tous modes V3</option>
+                {LICENSE_MODES.map((m) => (
+                  <option key={m.value} value={m.value}>{m.label}</option>
+                ))}
+              </Select>
+              <Select aria-label="Formule licence" className="w-auto" value={licPlanFilter} onChange={(e) => setLicPlanFilter(e.target.value)}>
+                <option value="tous">Toutes formules</option>
+                {LICENSE_PLANS.map((p) => (
+                  <option key={p.value} value={p.value}>{p.label}</option>
+                ))}
+              </Select>
+              <Select aria-label="Filtre Cloud / échéance" className="w-auto" value={licCloudFilter} onChange={(e) => setLicCloudFilter(e.target.value as typeof licCloudFilter)}>
+                <option value="tous">Cloud / expiration : tous</option>
+                <option value="cloud">Cloud activé</option>
+                <option value="local">Local uniquement</option>
+                <option value="expiring">Expire sous 30 jours</option>
+              </Select>
+              <Select aria-label="Tri licences" className="w-auto" value={licSort} onChange={(e) => setLicSort(e.target.value as typeof licSort)}>
+                <option value="recent">Tri : Plus récents</option>
+                <option value="expiry_asc">Tri : Expiration proche</option>
+                <option value="devices_desc">Tri : Appareils max</option>
+                <option value="client">Tri : Client A→Z</option>
+              </Select>
+            </div>
+            <div className="font-mono tabular-nums text-slate-600 dark:text-slate-300">{filteredLocal.length} licence(s)</div>
+          </div>
           {filteredLocal.length ? (
             <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
               <table className="w-full min-w-[880px] text-left text-sm">
@@ -736,6 +791,11 @@ export function LicensesView({
                       <td className="px-4 py-2.5">
                         <div className="flex justify-end gap-1">
                           <Button size="sm" variant="ghost" onClick={() => setLocalDetail(l)}>Détail</Button>
+                          {onShareLicense && (
+                            <Button size="sm" variant="ghost" onClick={() => onShareLicense(l)} title="Partager WhatsApp / Messenger / Texte">
+                              <Share2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
                           <Button size="sm" variant="ghost" onClick={() => onPrintLicense(l)} title="Certificat">
                             <Printer className="h-3.5 w-3.5" />
                           </Button>

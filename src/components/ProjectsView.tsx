@@ -53,6 +53,10 @@ export function ProjectsView({
 
   const [scope, setScope] = useState<'client' | 'personal'>('client');
   const [q, setQ] = useState('');
+  const [stageFilter, setStageFilter] = useState('tous');
+  const [healthFilter, setHealthFilter] = useState<'tous' | 'late' | 'blocked' | 'ontime'>('tous');
+  const [assigneeFilter, setAssigneeFilter] = useState('');
+  const [sortBy, setSortBy] = useState<'recent' | 'progress_desc' | 'deadline_asc' | 'name'>('recent');
   const [createOpen, setCreateOpen] = useState(false);
   const [selected, setSelected] = useState<ProjectRecord | null>(null);
 
@@ -69,15 +73,38 @@ export function ProjectsView({
   const clientName = (id?: string) => state.clients.find((c) => c.id === id)?.name || '—';
   const orderNumber = (id?: string) => state.orders.find((o) => o.id === id)?.number || '—';
 
+  const assignees = useMemo(
+    () => [...new Set(state.projects.map((p) => p.assignee).filter((x): x is string => Boolean(x)))].sort((a, b) => a.localeCompare(b, 'fr')),
+    [state.projects]
+  );
+
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return state.projects.filter((p) => {
+    const list = state.projects.filter((p) => {
       if ((scope === 'personal') !== p.personal) return false;
+      if (stageFilter !== 'tous' && p.stage !== stageFilter) return false;
+      if (assigneeFilter && p.assignee !== assigneeFilter) return false;
+      const idx = PROJECT_STAGES.indexOf(p.stage);
+      const isLate =
+        Boolean(p.deadline) &&
+        p.deadline < today &&
+        (p.personal ? p.stage !== 'Maintenance' : !['Maintenance', 'Solde reçu'].includes(p.stage));
+      const nextStage = idx < PROJECT_STAGES.length - 1 ? PROJECT_STAGES[idx + 1] : null;
+      const blocked = Boolean(nextStage && checkProjectStageGuard(state, p, nextStage));
+      if (healthFilter === 'late' && !isLate) return false;
+      if (healthFilter === 'blocked' && !blocked) return false;
+      if (healthFilter === 'ontime' && (isLate || blocked)) return false;
       if (!term) return true;
       return [p.number, p.name, p.stage, p.assignee, clientName(p.clientId), orderNumber(p.orderId)]
         .some((v) => String(v || '').toLowerCase().includes(term));
     });
-  }, [state.projects, state.clients, state.orders, scope, q]);
+    return [...list].sort((a, b) => {
+      if (sortBy === 'progress_desc') return PROJECT_STAGES.indexOf(b.stage) - PROJECT_STAGES.indexOf(a.stage);
+      if (sortBy === 'deadline_asc') return (a.deadline || '9999-12-31').localeCompare(b.deadline || '9999-12-31');
+      if (sortBy === 'name') return a.name.localeCompare(b.name, 'fr');
+      return b.number.localeCompare(a.number);
+    });
+  }, [state, scope, q, stageFilter, healthFilter, assigneeFilter, sortBy, today]);
 
   const availableOrders = useMemo(
     () => (clientId ? state.orders.filter((o) => o.clientId === clientId) : []),
@@ -103,7 +130,7 @@ export function ProjectsView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TabBar
           active={scope}
-          onChange={setScope}
+          onChange={(s) => { setScope(s); setStageFilter('tous'); }}
           tabs={[
             { id: 'client', label: 'Projets clients (Circuit B)', count: state.projects.filter((p) => !p.personal).length },
             { id: 'personal', label: 'Projets internes / perso', count: state.projects.filter((p) => p.personal).length },
@@ -116,6 +143,34 @@ export function ProjectsView({
               <Plus className="h-3.5 w-3.5" /> Nouveau projet
             </Button>
           )}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-2">
+          <Select aria-label="Étape projet" className="w-auto" value={stageFilter} onChange={(e) => setStageFilter(e.target.value)}>
+            <option value="tous">Toutes étapes</option>
+            {PROJECT_STAGES.map((st) => <option key={st} value={st}>{st}</option>)}
+          </Select>
+          <Select aria-label="Santé projet" className="w-auto" value={healthFilter} onChange={(e) => setHealthFilter(e.target.value as typeof healthFilter)}>
+            <option value="tous">Tout état</option>
+            <option value="late">En retard</option>
+            <option value="blocked">Bloqué (garde financière)</option>
+            <option value="ontime">Dans les délais</option>
+          </Select>
+          <Select aria-label="Responsable" className="w-auto" value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)}>
+            <option value="">Tous responsables</option>
+            {assignees.map((a) => <option key={a} value={a}>{a}</option>)}
+          </Select>
+          <Select aria-label="Tri projets" className="w-auto" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)}>
+            <option value="recent">Tri : Plus récents</option>
+            <option value="progress_desc">Tri : Avancement %</option>
+            <option value="deadline_asc">Tri : Échéance proche</option>
+            <option value="name">Tri : Nom A→Z</option>
+          </Select>
+        </div>
+        <div className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
+          {filtered.length} projet(s) affiché(s)
         </div>
       </div>
 

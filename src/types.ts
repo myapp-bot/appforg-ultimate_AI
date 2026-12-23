@@ -19,7 +19,8 @@ export type ResourceKey =
   | 'operations'
   | 'reporting'
   | 'admin'
-  | 'journal';
+  | 'journal'
+  | 'guide';
 
 export type PermLevel = '' | 'r' | 'rw';
 
@@ -34,7 +35,8 @@ export type RouteId =
   | 'operations'
   | 'reporting'
   | 'admin'
-  | 'journal';
+  | 'journal'
+  | 'guide';
 
 export type LeadStage =
   | 'Nouveau'
@@ -217,6 +219,8 @@ export interface QuoteRecord {
   discount: number;
   total: number;
   lines: DocumentLine[];
+  blueprintId?: string;
+  includeBlueprintAnnex?: boolean;
   createdDay: string;
 }
 

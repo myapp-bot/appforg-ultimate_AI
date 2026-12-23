@@ -31,7 +31,9 @@ import {
   invoicePaid,
   isoDay,
   LICENSE_PLAN_LABELS,
+  monthLabelFr,
   monthlySeries,
+  pad2,
   round2,
 } from '../domain/domain';
 import type { WorkspaceState } from '../types';
@@ -42,10 +44,51 @@ const METHOD_COLORS = ['#059669', '#2563eb', '#7c3aed', '#d97706', '#0891b2', '#
 
 export function ReportingView({ state }: { state: WorkspaceState }) {
   const cur = state.config.currency || 'Ar';
-  const [monthsRange, setMonthsRange] = useState<6 | 12>(12);
+  const [periodFilter, setPeriodFilter] = useState<'1m' | '2m' | '3m' | '6m' | '12m' | '24m' | 'ytd' | 'all' | 'custom'>('12m');
+  const [customStart, setCustomStart] = useState(isoDay().slice(0, 7));
+  const [customEnd, setCustomEnd] = useState(isoDay().slice(0, 7));
 
   const kpis = useMemo(() => computeKpis(state), [state]);
-  const series = useMemo(() => monthlySeries(state, monthsRange), [state, monthsRange]);
+  const series = useMemo(() => {
+    const now = new Date();
+    let count = 12;
+    if (periodFilter === '1m') count = 1;
+    if (periodFilter === '2m') count = 2;
+    if (periodFilter === '3m') count = 3;
+    if (periodFilter === '6m') count = 6;
+    if (periodFilter === '12m') count = 12;
+    if (periodFilter === '24m') count = 24;
+    if (periodFilter === 'ytd') {
+      count = Math.max(1, now.getMonth() + 1);
+    }
+    if (periodFilter === 'all') count = 60;
+
+    if (periodFilter === 'custom' && customStart && customEnd && customStart <= customEnd) {
+      const months: string[] = [];
+      let [y, m] = customStart.split('-').map(Number);
+      const [endY, endM] = customEnd.split('-').map(Number);
+      while (y < endY || (y === endY && m <= endM)) {
+        months.push(`${y}-${pad2(m)}`);
+        m++;
+        if (m > 12) {
+          m = 1;
+          y++;
+        }
+        if (months.length > 120) break;
+      }
+      return months.map((mStr) => {
+        const facturé = round2(state.invoices.filter((i) => i.issuedAt.startsWith(mStr)).reduce((s, i) => s + invoiceNet(state, i), 0));
+        const encaissé = round2(
+          state.payments
+            .filter((p) => p.status === 'confirmé' && (p.confirmedAt || '').startsWith(mStr))
+            .reduce((s, p) => s + p.amount, 0)
+        );
+        return { month: mStr, label: monthLabelFr(mStr), facturé, encaissé };
+      });
+    }
+
+    return monthlySeries(state, count);
+  }, [state, periodFilter, customStart, customEnd]);
   const aging = useMemo(() => agingReceivables(state), [state]);
 
   const collectionRate = kpis.ca > 0 ? Math.min(100, Math.round((kpis.encaisse / kpis.ca) * 100)) : 0;
@@ -173,36 +216,86 @@ export function ReportingView({ state }: { state: WorkspaceState }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
-            <button
-              type="button"
-              onClick={() => setMonthsRange(6)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                monthsRange === 6
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-100'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
-              }`}
+          {/* Mobile dropdown selector */}
+          <div className="w-full sm:hidden">
+            <select
+              aria-label="Période d’analyse"
+              value={periodFilter}
+              onChange={(e) => setPeriodFilter(e.target.value as typeof periodFilter)}
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
-              6 mois
-            </button>
-            <button
-              type="button"
-              onClick={() => setMonthsRange(12)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                monthsRange === 12
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-100'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
-              }`}
-            >
-              12 mois
-            </button>
+              <option value="1m">Période : 1 mois</option>
+              <option value="2m">Période : 2 mois</option>
+              <option value="3m">Période : 3 mois</option>
+              <option value="6m">Période : 6 mois</option>
+              <option value="12m">Période : 12 mois (1 an)</option>
+              <option value="24m">Période : 24 mois (2 ans)</option>
+              <option value="ytd">Période : Année en cours</option>
+              <option value="all">Période : Tout l’historique</option>
+              <option value="custom">Période : Dates personnalisées…</option>
+            </select>
           </div>
-          <Button variant="secondary" size="sm" onClick={exportAllCsv}>
-            <Download className="h-3.5 w-3.5" /> CSV mensuel
-          </Button>
-          <Button variant="secondary" size="sm" onClick={exportClientsCsv}>
-            <Download className="h-3.5 w-3.5" /> CSV clients
-          </Button>
+
+          {/* Desktop segmented buttons */}
+          <div className="hidden sm:inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
+            {(
+              [
+                { id: '1m', label: '1 mois' },
+                { id: '2m', label: '2 mois' },
+                { id: '3m', label: '3 mois' },
+                { id: '6m', label: '6 mois' },
+                { id: '12m', label: '12 mois' },
+                { id: '24m', label: '24 mois' },
+                { id: 'ytd', label: 'Année' },
+                { id: 'all', label: 'Tout' },
+                { id: 'custom', label: 'Personnalisé' },
+              ] as const
+            ).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPeriodFilter(p.id)}
+                className={`rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                  periodFilter === p.id
+                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-100'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Custom Date Range Pickers */}
+          {periodFilter === 'custom' && (
+            <div className="flex w-full sm:w-auto items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-xs dark:border-blue-900 dark:bg-blue-950/40">
+              <span className="font-medium text-blue-900 dark:text-blue-300">Du</span>
+              <input
+                type="month"
+                aria-label="Mois de début"
+                value={customStart}
+                onChange={(e) => setCustomStart(e.target.value)}
+                className="rounded border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              />
+              <span className="font-medium text-blue-900 dark:text-blue-300">Au</span>
+              <input
+                type="month"
+                aria-label="Mois de fin"
+                value={customEnd}
+                onChange={(e) => setCustomEnd(e.target.value)}
+                className="rounded border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              />
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5">
+            <Button variant="secondary" size="sm" onClick={exportAllCsv}>
+              <Download className="h-3.5 w-3.5" /> CSV mensuel
+            </Button>
+            <Button variant="secondary" size="sm" onClick={exportClientsCsv}>
+              <Download className="h-3.5 w-3.5" /> CSV clients
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -286,7 +379,25 @@ export function ReportingView({ state }: { state: WorkspaceState }) {
       {/* Main Analytics Row: Revenue Area Chart + Licenses Donut */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <SectionCard
-          title={`Dynamique Chiffre d’affaires vs Encaissements (${monthsRange} mois)`}
+          title={`Dynamique Chiffre d’affaires vs Encaissements (${
+            periodFilter === '1m'
+              ? '1 mois'
+              : periodFilter === '2m'
+                ? '2 mois'
+                : periodFilter === '3m'
+                  ? '3 mois'
+                  : periodFilter === '6m'
+                    ? '6 mois'
+                    : periodFilter === '12m'
+                      ? '12 mois'
+                      : periodFilter === '24m'
+                        ? '24 mois'
+                        : periodFilter === 'ytd'
+                          ? 'Année en cours'
+                          : periodFilter === 'custom'
+                            ? `Du ${customStart} au ${customEnd}`
+                            : 'Période complète'
+          })`}
           subtitle="Courbes de facturation nette (Cobalt) et d’encaissements confirmés (Émeraude)."
           className="xl:col-span-2"
         >

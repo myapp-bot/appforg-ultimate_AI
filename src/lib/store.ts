@@ -696,6 +696,8 @@ export async function createQuote(
     depositPct?: unknown;
     globalDiscount?: unknown;
     taxRate?: unknown;
+    blueprintId?: string;
+    includeBlueprintAnnex?: boolean;
     lines: Array<{ productId?: string | null; designation: string; qty: unknown; price: unknown; discount?: unknown }>;
   }
 ) {
@@ -705,6 +707,8 @@ export async function createQuote(
   const depositPct = parseOptionalPct(data.depositPct, 'Acompte (%)');
   const number = await nextSequence('DEV');
   const id = sanitizeId(uid());
+  const blueprintId = cleanStr(data.blueprintId, 128);
+  const includeBlueprintAnnex = Boolean(blueprintId && (data.includeBlueprintAnnex ?? true));
   try {
     await setDoc(doc(db, 'quotes', id), {
       number,
@@ -716,6 +720,8 @@ export async function createQuote(
       notes: cleanStr(data.notes, 1000),
       depositPct,
       ...calc,
+      blueprintId,
+      includeBlueprintAnnex,
       createdDay: isoDay(),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -741,6 +747,8 @@ export async function updateDraftQuote(
     depositPct?: unknown;
     globalDiscount?: unknown;
     taxRate?: unknown;
+    blueprintId?: string;
+    includeBlueprintAnnex?: boolean;
     lines: Array<{ productId?: string | null; designation: string; qty: unknown; price: unknown; discount?: unknown }>;
   }
 ) {
@@ -751,6 +759,13 @@ export async function updateDraftQuote(
   if (!state.clients.some((c) => c.id === data.clientId)) fail('Client introuvable.');
   const calc = computeLines(data.lines, data.globalDiscount, data.taxRate);
   const depositPct = parseOptionalPct(data.depositPct, 'Acompte (%)');
+  const blueprintId = data.blueprintId !== undefined ? cleanStr(data.blueprintId, 128) : cleanStr(existing.blueprintId, 128);
+  const includeBlueprintAnnex =
+    blueprintId.length > 0
+      ? data.includeBlueprintAnnex !== undefined
+        ? Boolean(data.includeBlueprintAnnex)
+        : Boolean(existing.includeBlueprintAnnex)
+      : false;
   try {
     await updateDoc(doc(db, 'quotes', quoteId), {
       clientId: data.clientId,
@@ -759,6 +774,8 @@ export async function updateDraftQuote(
       notes: cleanStr(data.notes, 1000),
       depositPct,
       ...calc,
+      blueprintId,
+      includeBlueprintAnnex,
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
@@ -779,6 +796,8 @@ export async function duplicateQuote(member: MemberRecord, state: WorkspaceState
     depositPct: q.depositPct,
     globalDiscount: q.globalDiscount,
     taxRate: q.taxRate,
+    blueprintId: q.blueprintId,
+    includeBlueprintAnnex: q.includeBlueprintAnnex,
     lines: q.lines.map((l) => ({ ...l })),
   });
 }
@@ -1674,6 +1693,8 @@ export async function importBackupToFirestore(member: MemberRecord, backup: Vali
         discount: Math.max(0, round2(Number(q.discount) || 0)),
         total: Math.max(0, round2(Number(q.total) || 0)),
         lines,
+        blueprintId: cleanStr((q as { blueprintId?: string }).blueprintId, 128),
+        includeBlueprintAnnex: Boolean((q as { includeBlueprintAnnex?: boolean }).includeBlueprintAnnex),
         createdDay: /^\d{4}-\d{2}-\d{2}$/.test(String(q.createdDay || q.createdAt || '')) ? String(q.createdDay || q.createdAt).slice(0, 10) : isoDay(),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

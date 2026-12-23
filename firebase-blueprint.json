@@ -156,6 +156,8 @@
         "discount": { "type": "number" },
         "total": { "type": "number" },
         "lines": { "type": "array" },
+        "blueprintId": { "type": "string", "maxLength": 128 },
+        "includeBlueprintAnnex": { "type": "boolean" },
         "createdDay": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },

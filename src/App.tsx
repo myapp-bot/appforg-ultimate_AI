@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  APP_VERSION,
   can,
   DEFAULT_WORKER_URL,
   defaultCompanyConfig,
@@ -497,7 +498,12 @@ export default function App() {
               <div className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
                 {state.config.name || 'AppForge Studio Business Ultimate'}
               </div>
-              <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">Business Ultimate · V3</div>
+              <div className="flex items-center gap-1.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                <span>Business Ultimate · V3</span>
+                <span className="rounded bg-blue-100 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                  {APP_VERSION}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -565,9 +571,14 @@ export default function App() {
             <div className="fixed inset-0 bg-slate-950/60" onClick={() => setMobileMenuOpen(false)} />
             <div className="relative z-10 flex w-72 max-w-[82vw] flex-col bg-white dark:bg-slate-900">
               <div className="flex h-14 items-center justify-between border-b border-slate-200 px-4 dark:border-slate-800">
-                <span className="truncate text-sm font-semibold">
-                  {state.config.name || 'AppForge Studio Business Ultimate'}
-                </span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="truncate text-sm font-semibold">
+                    {state.config.name || 'AppForge Studio Business Ultimate'}
+                  </span>
+                  <span className="shrink-0 rounded bg-blue-100 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                    {APP_VERSION}
+                  </span>
+                </div>
                 <button type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Fermer le menu">
                   <X className="h-5 w-5" />
                 </button>

@@ -71,27 +71,70 @@
   background-color: var(--app-accent);
 }
 
-/* Smooth print output */
+/* Multi-page A4 print output via top-level #print-portal-root */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media screen {
+  #print-portal-root {
+    display: none;
+  }
+}
+
+.print-page-break {
+  margin-top: 2rem;
+  border-top: 1px dashed #cbd5e1;
+  padding-top: 1.5rem;
+}
+
 @media print {
-  body * {
-    visibility: hidden !important;
-  }
-  #print-document,
-  #print-document * {
-    visibility: visible !important;
-  }
-  #print-document {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 28px !important;
+  html,
+  body {
     background: #ffffff !important;
     color: #0f172a !important;
+    height: auto !important;
     overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #root {
+    display: none !important;
+  }
+
+  #print-portal-root {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  #print-portal-root #print-document {
     border: none !important;
     box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
   }
+
+  .print-page-break {
+    break-before: page !important;
+    page-break-before: always !important;
+    margin-top: 0 !important;
+    border-top: none !important;
+    padding-top: 0 !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
   .no-print {
     display: none !important;
   }

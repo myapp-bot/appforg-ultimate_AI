@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Copy, Download, Pencil, Plus, Printer } from 'lucide-react';
+import { ArrowUpDown, Copy, Download, FileCheck2, Pencil, Plus, Printer, Share2 } from 'lucide-react';
 import {
   addDaysIso,
   buildCsv,
@@ -21,6 +21,7 @@ import {
   QUOTE_FLOW,
   round2,
 } from '../domain/domain';
+import { findLinkedBlueprintForQuote, type SharePayload } from '../lib/share';
 import type {
   CreditRecord,
   InvoiceRecord,
@@ -64,6 +65,7 @@ export function SalesView({
   onConfirmPayment,
   onRejectPayment,
   onPrint,
+  onShare,
 }: {
   state: WorkspaceState;
   member: MemberRecord;
@@ -86,6 +88,7 @@ export function SalesView({
       | { kind: 'payment'; item: PaymentRecord }
       | { kind: 'credit'; item: CreditRecord }
   ) => void;
+  onShare?: (payload: SharePayload) => void;
 }) {
   const cur = state.config.currency || 'Ar';
   const canSalesW = can(member.role, 'ventes', 'w');
@@ -94,6 +97,13 @@ export function SalesView({
 
   const [tab, setTab] = useState<SalesTab>('devis');
   const [q, setQ] = useState('');
+  const [statusFilter, setStatusFilter] = useState('tous');
+  const [clientFilter, setClientFilter] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [annexOnly, setAnnexOnly] = useState(false);
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<'recent' | 'oldest' | 'amount_desc' | 'amount_asc' | 'client'>('recent');
   const [page, setPage] = useState(1);
   const pageSize = 20;
 
@@ -133,32 +143,123 @@ export function SalesView({
   const term = q.trim().toLowerCase();
   const match = (...fields: Array<string | undefined | null>) =>
     !term || fields.some((f) => String(f || '').toLowerCase().includes(term));
+  const inDateRange = (day?: string) => {
+    const d = day || '';
+    if (dateFrom && d < dateFrom) return false;
+    if (dateTo && d > dateTo) return false;
+    return true;
+  };
+  const sortList = <T extends { clientId?: string; number: string; createdDay?: string }>(
+    list: T[],
+    getDate: (x: T) => string,
+    getAmount: (x: T) => number
+  ) =>
+    [...list].sort((a, b) => {
+      if (sortBy === 'amount_desc') return getAmount(b) - getAmount(a);
+      if (sortBy === 'amount_asc') return getAmount(a) - getAmount(b);
+      if (sortBy === 'client') return clientName(a.clientId).localeCompare(clientName(b.clientId), 'fr');
+      if (sortBy === 'oldest') {
+        const cmp = getDate(a).localeCompare(getDate(b));
+        return cmp !== 0 ? cmp : a.number.localeCompare(b.number);
+      }
+      const cmp = getDate(b).localeCompare(getDate(a));
+      return cmp !== 0 ? cmp : b.number.localeCompare(a.number);
+    });
 
-  const quotes = useMemo(
-    () => state.quotes.filter((x) => match(x.number, clientName(x.clientId), x.status, x.notes)),
-    [state.quotes, state.clients, term]
-  );
-  const orders = useMemo(
-    () => state.orders.filter((x) => match(x.number, x.quoteNumber, clientName(x.clientId), x.status)),
-    [state.orders, state.clients, term]
-  );
-  const invoices = useMemo(
-    () => state.invoices.filter((x) => match(x.number, orderNumber(x.orderId), clientName(x.clientId), x.type, x.note)),
-    [state.invoices, state.orders, state.clients, term]
-  );
-  const payments = useMemo(
-    () => state.payments.filter((x) => match(x.number, invoiceNumber(x.invoiceId), clientName(x.clientId), x.method, x.reference, x.status)),
-    [state.payments, state.invoices, state.clients, term]
-  );
-  const credits = useMemo(
-    () => state.credits.filter((x) => match(x.number, invoiceNumber(x.invoiceId), clientName(x.clientId), x.reason)),
-    [state.credits, state.invoices, state.clients, term]
-  );
+  const quotes = useMemo(() => {
+    const list = state.quotes.filter((x) => {
+      if (clientFilter && x.clientId !== clientFilter) return false;
+      if (!inDateRange(x.createdDay)) return false;
+      const expired = isQuoteExpired(x);
+      if (statusFilter !== 'tous') {
+        if (statusFilter === 'expiré' ? !expired : x.status !== statusFilter) return false;
+      }
+      if (annexOnly && !findLinkedBlueprintForQuote(state, x)) return false;
+      return match(x.number, clientName(x.clientId), x.status, x.notes);
+    });
+    return sortList(list, (x) => x.createdDay, (x) => x.total);
+  }, [state, term, clientFilter, dateFrom, dateTo, statusFilter, annexOnly, sortBy]);
+
+  const orders = useMemo(() => {
+    const list = state.orders.filter((x) => {
+      if (clientFilter && x.clientId !== clientFilter) return false;
+      if (!inDateRange(x.createdDay)) return false;
+      if (statusFilter !== 'tous' && x.status !== statusFilter) return false;
+      return match(x.number, x.quoteNumber, clientName(x.clientId), x.status);
+    });
+    return sortList(list, (x) => x.createdDay, (x) => x.total);
+  }, [state.orders, state.clients, term, clientFilter, dateFrom, dateTo, statusFilter, sortBy]);
+
+  const invoices = useMemo(() => {
+    const today = isoDay();
+    const list = state.invoices.filter((x) => {
+      if (clientFilter && x.clientId !== clientFilter) return false;
+      if (!inDateRange(x.issuedAt)) return false;
+      const lbl = invoiceStatusLabel(state, x);
+      if (statusFilter !== 'tous' && lbl !== statusFilter) return false;
+      if (overdueOnly) {
+        const due = invoiceDue(state, x);
+        if (!(due > EPS && x.dueDate < today)) return false;
+      }
+      return match(x.number, orderNumber(x.orderId), clientName(x.clientId), x.type, x.note, lbl);
+    });
+    return sortList(list, (x) => x.issuedAt, (x) => invoiceNet(state, x));
+  }, [state, term, clientFilter, dateFrom, dateTo, statusFilter, overdueOnly, sortBy]);
+
+  const payments = useMemo(() => {
+    const list = state.payments.filter((x) => {
+      if (clientFilter && x.clientId !== clientFilter) return false;
+      if (!inDateRange(x.createdDay)) return false;
+      if (statusFilter !== 'tous' && x.status !== statusFilter) return false;
+      return match(x.number, invoiceNumber(x.invoiceId), clientName(x.clientId), x.method, x.reference, x.status);
+    });
+    return sortList(list, (x) => x.createdDay, (x) => x.amount);
+  }, [state.payments, state.invoices, state.clients, term, clientFilter, dateFrom, dateTo, statusFilter, sortBy]);
+
+  const credits = useMemo(() => {
+    const list = state.credits.filter((x) => {
+      if (clientFilter && x.clientId !== clientFilter) return false;
+      if (!inDateRange(x.issuedAt)) return false;
+      return match(x.number, invoiceNumber(x.invoiceId), clientName(x.clientId), x.reason);
+    });
+    return sortList(list, (x) => x.issuedAt, (x) => x.amount);
+  }, [state.credits, state.invoices, state.clients, term, clientFilter, dateFrom, dateTo, sortBy]);
 
   const switchTab = (next: SalesTab) => {
     setTab(next);
+    setStatusFilter('tous');
+    setAnnexOnly(false);
+    setOverdueOnly(false);
     setPage(1);
   };
+
+  const resetFilters = () => {
+    setQ('');
+    setStatusFilter('tous');
+    setClientFilter('');
+    setDateFrom('');
+    setDateTo('');
+    setAnnexOnly(false);
+    setOverdueOnly(false);
+    setSortBy('recent');
+    setPage(1);
+  };
+
+  const hasActiveFilters = Boolean(q || statusFilter !== 'tous' || clientFilter || dateFrom || dateTo || annexOnly || overdueOnly);
+
+  const tabStats = useMemo(() => {
+    if (tab === 'devis') return { count: quotes.length, sum: round2(quotes.reduce((s, x) => s + x.total, 0)), label: 'Total devis' };
+    if (tab === 'commandes') return { count: orders.length, sum: round2(orders.reduce((s, x) => s + x.total, 0)), label: 'Total commandes' };
+    if (tab === 'factures') {
+      return {
+        count: invoices.length,
+        sum: round2(invoices.reduce((s, x) => s + invoiceDue(state, x), 0)),
+        label: 'Reste dû filtré',
+      };
+    }
+    if (tab === 'paiements') return { count: payments.length, sum: round2(payments.reduce((s, x) => s + x.amount, 0)), label: 'Total paiements' };
+    return { count: credits.length, sum: round2(credits.reduce((s, x) => s + x.amount, 0)), label: 'Total avoirs' };
+  }, [tab, quotes, orders, invoices, payments, credits, state]);
 
   const openInvoiceModal = (order: OrderRecord) => {
     const s = orderSummary(state, order.id);
@@ -282,12 +383,104 @@ export function SalesView({
         </div>
       </div>
 
+      {/* Advanced Filters & Sorting Bar */}
+      <div className="rounded-xl border border-slate-200 bg-white p-2.5 sm:px-3.5 sm:py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+            <Select aria-label="Filtrer par client" className="w-full sm:w-40 text-xs py-1 px-2 h-8" value={clientFilter} onChange={(e) => { setClientFilter(e.target.value); setPage(1); }}>
+              <option value="">Tous les clients</option>
+              {state.clients.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </Select>
+
+            {tab === 'devis' && (
+              <Select aria-label="Statut devis" className="w-full sm:w-32 text-xs py-1 px-2 h-8" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+                <option value="tous">Tous statuts</option>
+                <option value="brouillon">Brouillon</option>
+                <option value="envoyé">Envoyé</option>
+                <option value="accepté">Accepté</option>
+                <option value="refusé">Refusé</option>
+                <option value="expiré">Expiré</option>
+              </Select>
+            )}
+
+            {tab === 'commandes' && (
+              <Select aria-label="Statut commande" className="w-full sm:w-32 text-xs py-1 px-2 h-8" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+                <option value="tous">Tous statuts</option>
+                <option value="confirmée">Confirmée</option>
+                <option value="en cours">En cours</option>
+                <option value="livrée">Livrée</option>
+                <option value="clôturée">Clôturée</option>
+              </Select>
+            )}
+
+            {tab === 'factures' && (
+              <Select aria-label="Statut facture" className="w-full sm:w-32 text-xs py-1 px-2 h-8" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+                <option value="tous">Tous statuts</option>
+                <option value="impayée">Impayée</option>
+                <option value="partielle">Partielle</option>
+                <option value="en retard">En retard</option>
+                <option value="payée">Payée</option>
+                <option value="soldée par avoir">Soldée par avoir</option>
+              </Select>
+            )}
+
+            {tab === 'paiements' && (
+              <Select aria-label="Statut paiement" className="w-full sm:w-32 text-xs py-1 px-2 h-8" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+                <option value="tous">Tous statuts</option>
+                <option value="en attente">En attente</option>
+                <option value="confirmé">Confirmé</option>
+                <option value="rejeté">Rejeté</option>
+              </Select>
+            )}
+
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] text-slate-400">Du</span>
+              <Input type="date" aria-label="Du" title="Date début" className="w-full sm:w-32 text-xs py-1 px-1.5 h-8" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1); }} />
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] text-slate-400">Au</span>
+              <Input type="date" aria-label="Au" title="Date fin" className="w-full sm:w-32 text-xs py-1 px-1.5 h-8" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1); }} />
+            </div>
+
+            <Select aria-label="Trier" className="w-full sm:w-36 text-xs py-1 px-2 h-8" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)}>
+              <option value="recent">Tri : Plus récents</option>
+              <option value="oldest">Tri : Plus anciens</option>
+              <option value="amount_desc">Tri : Montant décroissant</option>
+              <option value="amount_asc">Tri : Montant croissant</option>
+              <option value="client">Tri : Client A→Z</option>
+            </Select>
+
+            {tab === 'devis' && (
+              <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 text-xs py-1">
+                <input type="checkbox" checked={annexOnly} onChange={(e) => { setAnnexOnly(e.target.checked); setPage(1); }} />
+                <span>Avec CDC</span>
+              </label>
+            )}
+            {tab === 'factures' && (
+              <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 text-xs py-1">
+                <input type="checkbox" checked={overdueOnly} onChange={(e) => { setOverdueOnly(e.target.checked); setPage(1); }} />
+                <span>En retard</span>
+              </label>
+            )}
+
+            {hasActiveFilters && (
+              <Button size="sm" variant="ghost" onClick={resetFilters} className="text-xs h-8">Effacer</Button>
+            )}
+          </div>
+          <div className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
+            {tabStats.count} résultat(s) · {tabStats.label} : <span className="font-semibold text-slate-900 dark:text-slate-100">{formatMoney(tabStats.sum, cur)}</span>
+          </div>
+        </div>
+      </div>
+
       {/* DEVIS */}
       {tab === 'devis' &&
         (quotes.length === 0 ? (
           <EmptyState
             title="Aucun devis"
-            description="Créez un devis depuis le catalogue pour amorcer une commande et sa facturation."
+            description="Créez un devis depuis le catalogue ou ajustez vos filtres pour retrouver un document."
             action={
               canSalesW ? (
                 <Button variant="primary" onClick={onNewQuote}>
@@ -303,10 +496,22 @@ export function SalesView({
                 <thead className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
                   <tr>
                     <th className="px-4 py-3 font-medium">N° Devis</th>
-                    <th className="px-4 py-3 font-medium">Client</th>
-                    <th className="px-4 py-3 font-medium">Statut</th>
+                    <th className="px-4 py-3 font-medium">
+                      <button type="button" onClick={() => setSortBy('client')} className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100">
+                        Client <ArrowUpDown className="h-3 w-3" />
+                      </button>
+                    </th>
+                    <th className="px-4 py-3 font-medium">Statut & Annexe</th>
                     <th className="px-4 py-3 font-medium">Validité</th>
-                    <th className="px-4 py-3 text-right font-medium">Total</th>
+                    <th className="px-4 py-3 text-right font-medium">
+                      <button
+                        type="button"
+                        onClick={() => setSortBy((s) => (s === 'amount_desc' ? 'amount_asc' : 'amount_desc'))}
+                        className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100"
+                      >
+                        Total <ArrowUpDown className="h-3 w-3" />
+                      </button>
+                    </th>
                     <th className="px-4 py-3 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
@@ -315,6 +520,7 @@ export function SalesView({
                     const expired = isQuoteExpired(item);
                     const hasOrder = state.orders.some((o) => o.quoteId === item.id);
                     const nextStatuses = QUOTE_FLOW[item.status] || [];
+                    const linkedBp = findLinkedBlueprintForQuote(state, item);
                     return (
                       <tr key={item.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                         <td className="px-4 py-3">
@@ -326,6 +532,11 @@ export function SalesView({
                         <td className="px-4 py-3 text-slate-800 dark:text-slate-200">{clientName(item.clientId)}</td>
                         <td className="px-4 py-3">
                           <StatusLabel label={expired ? 'Expiré' : item.status} />
+                          {linkedBp && (
+                            <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 dark:text-blue-300">
+                              <FileCheck2 className="h-3 w-3" /> Annexe {linkedBp.number}
+                            </div>
+                          )}
                         </td>
                         <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-600 dark:text-slate-400">
                           {dateFr(item.validUntil)}
@@ -367,7 +578,12 @@ export function SalesView({
                                 → Commande
                               </Button>
                             )}
-                            <Button size="sm" variant="ghost" title="Imprimer" onClick={() => onPrint({ kind: 'quote', item })}>
+                            {onShare && (
+                              <Button size="sm" variant="ghost" title="Partager WhatsApp / Messenger / Texte" onClick={() => onShare({ kind: 'quote', item })}>
+                                <Share2 className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
+                            <Button size="sm" variant="ghost" title="Imprimer PDF" onClick={() => onPrint({ kind: 'quote', item })}>
                               <Printer className="h-3.5 w-3.5" />
                             </Button>
                           </div>
@@ -440,6 +656,11 @@ export function SalesView({
                                   → {st}
                                 </Button>
                               ))}
+                            {onShare && (
+                              <Button size="sm" variant="ghost" title="Partager" onClick={() => onShare({ kind: 'order', item })}>
+                                <Share2 className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
                             <Button size="sm" variant="ghost" title="Imprimer" onClick={() => onPrint({ kind: 'order', item })}>
                               <Printer className="h-3.5 w-3.5" />
                             </Button>
@@ -512,6 +733,11 @@ export function SalesView({
                             {canSalesW && maxCredit > EPS && (
                               <Button size="sm" variant="secondary" onClick={() => openCreditModal(item)}>
                                 Avoir
+                              </Button>
+                            )}
+                            {onShare && (
+                              <Button size="sm" variant="ghost" title="Partager" onClick={() => onShare({ kind: 'invoice', item })}>
+                                <Share2 className="h-3.5 w-3.5" />
                               </Button>
                             )}
                             <Button size="sm" variant="ghost" title="Imprimer" onClick={() => onPrint({ kind: 'invoice', item })}>
@@ -589,6 +815,11 @@ export function SalesView({
                               </Button>
                             </>
                           )}
+                          {onShare && (
+                            <Button size="sm" variant="ghost" title="Partager reçu" onClick={() => onShare({ kind: 'payment', item })}>
+                              <Share2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
                           <Button size="sm" variant="ghost" title="Reçu" onClick={() => onPrint({ kind: 'payment', item })}>
                             <Printer className="h-3.5 w-3.5" />
                           </Button>
@@ -632,9 +863,16 @@ export function SalesView({
                         {formatMoney(item.amount, cur)}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <Button size="sm" variant="ghost" onClick={() => onPrint({ kind: 'credit', item })}>
-                          <Printer className="h-3.5 w-3.5" />
-                        </Button>
+                        <div className="inline-flex gap-1">
+                          {onShare && (
+                            <Button size="sm" variant="ghost" title="Partager avoir" onClick={() => onShare({ kind: 'credit', item })}>
+                              <Share2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                          <Button size="sm" variant="ghost" onClick={() => onPrint({ kind: 'credit', item })}>
+                            <Printer className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}

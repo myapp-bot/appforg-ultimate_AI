@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { FileCheck2, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { addDaysIso, computeLines, formatMoney, isoDay } from '../domain/domain';
+import { buildQuoteLinesFromBlueprint, parseBlueprintSpec } from '../domain/blueprint';
 import type { QuoteRecord, WorkspaceState } from '../types';
 import { Button, Field, Input, Modal, Select, Textarea } from './ui';
 
@@ -17,6 +18,8 @@ export function QuoteModal({
   state,
   editing,
   defaultClientId,
+  defaultBlueprintId,
+  defaultIncludeAnnex,
   presetLines,
   presetNotes,
   onClose,
@@ -26,11 +29,15 @@ export function QuoteModal({
   state: WorkspaceState;
   editing: QuoteRecord | null;
   defaultClientId?: string;
+  defaultBlueprintId?: string;
+  defaultIncludeAnnex?: boolean;
   presetLines?: DraftLine[];
   presetNotes?: string;
   onClose: () => void;
   onSave: (data: {
     clientId: string;
+    blueprintId?: string;
+    includeBlueprintAnnex?: boolean;
     validUntil: string;
     paymentTerms: string;
     notes: string;
@@ -44,6 +51,23 @@ export function QuoteModal({
   const [clientId, setClientId] = useState(
     editing?.clientId || defaultClientId || state.clients[0]?.id || ''
   );
+  const initialBlueprintId = useMemo(() => {
+    if (editing?.blueprintId) return editing.blueprintId;
+    if (defaultBlueprintId) return defaultBlueprintId;
+    if (editing) {
+      const linked = state.blueprints.find((b) => b.quoteId === editing.id);
+      if (linked) return linked.id;
+    }
+    return '';
+  }, [editing, defaultBlueprintId, state.blueprints]);
+
+  const [blueprintId, setBlueprintId] = useState(initialBlueprintId);
+  const [includeBlueprintAnnex, setIncludeBlueprintAnnex] = useState<boolean>(
+    editing
+      ? editing.includeBlueprintAnnex ?? Boolean(initialBlueprintId)
+      : defaultIncludeAnnex ?? Boolean(initialBlueprintId)
+  );
+
   const [validUntil, setValidUntil] = useState(
     editing?.validUntil || addDaysIso(isoDay(), state.config.quoteValidityDays || 30)
   );
@@ -73,6 +97,20 @@ export function QuoteModal({
   );
   const [saving, setSaving] = useState(false);
 
+  const sortedBlueprints = useMemo(() => {
+    return [...state.blueprints].sort((a, b) => {
+      const aMatch = a.clientId && a.clientId === clientId ? 0 : 1;
+      const bMatch = b.clientId && b.clientId === clientId ? 0 : 1;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      return b.number.localeCompare(a.number);
+    });
+  }, [state.blueprints, clientId]);
+
+  const selectedBlueprint = useMemo(
+    () => state.blueprints.find((b) => b.id === blueprintId) || null,
+    [state.blueprints, blueprintId]
+  );
+
   const liveCalc = useMemo(() => {
     try {
       return { ok: true as const, data: computeLines(lines, globalDiscount, taxRate) };
@@ -87,12 +125,28 @@ export function QuoteModal({
     setLines((prev) => prev.map((row, i) => (i === idx ? { ...row, ...patch } : row)));
   };
 
+  const applyBlueprintLines = () => {
+    if (!selectedBlueprint) return;
+    const spec = parseBlueprintSpec(selectedBlueprint.specJson);
+    const effectivePrice = selectedBlueprint.estimatedPrice || spec.estimatedPrice;
+    const generated = buildQuoteLinesFromBlueprint({
+      ...spec,
+      estimatedPrice: effectivePrice,
+    }).map((l) => ({ ...l, productId: '' }));
+    if (generated.length) setLines(generated);
+    if (!notes.trim()) {
+      setNotes(`Devis accompagné du cahier des charges en annexe (${selectedBlueprint.number} — ${selectedBlueprint.appName}).`);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
       const ok = await onSave({
         clientId,
+        blueprintId: blueprintId || undefined,
+        includeBlueprintAnnex: Boolean(blueprintId && includeBlueprintAnnex),
         validUntil,
         paymentTerms,
         notes,
@@ -121,7 +175,7 @@ export function QuoteModal({
       onClose={onClose}
       size="xl"
       title={editing ? `Modifier le devis ${editing.number}${editing.revisions ? ` (rév. ${editing.revisions})` : ''}` : 'Nouveau devis'}
-      subtitle="Les totaux, remises, TVA et acompte attendu sont calculés en direct."
+      subtitle="Les totaux, remises, TVA, acompte attendu et l’annexe cahier des charges sont gérés ici."
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -140,6 +194,58 @@ export function QuoteModal({
             <Input type="number" min={0} max={100} step="any" value={depositPct} onChange={(e) => setDepositPct(e.target.value)} />
           </Field>
         </div>
+
+        {/* Cahier des charges en annexe */}
+        {state.blueprints.length > 0 && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                <FileCheck2 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                Cahier des charges associé (Annexe devis)
+              </div>
+              {selectedBlueprint && (
+                <Button size="sm" variant="secondary" onClick={applyBlueprintLines}>
+                  <Sparkles className="h-3.5 w-3.5" /> Charger les lignes chiffrées
+                </Button>
+              )}
+            </div>
+            <div className="mt-2.5 grid grid-cols-1 gap-3 md:grid-cols-12 md:items-center">
+              <div className="md:col-span-7">
+                <Select
+                  aria-label="Cahier des charges associé"
+                  value={blueprintId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setBlueprintId(nextId);
+                    if (nextId) setIncludeBlueprintAnnex(true);
+                  }}
+                >
+                  <option value="">— Aucun cahier des charges rattaché —</option>
+                  {sortedBlueprints.map((bp) => {
+                    const cli = state.clients.find((c) => c.id === bp.clientId);
+                    return (
+                      <option key={bp.id} value={bp.id}>
+                        {bp.number} · {bp.appName} ({formatMoney(bp.estimatedPrice, cur)}){cli ? ` — ${cli.name}` : ''}
+                      </option>
+                    );
+                  })}
+                </Select>
+              </div>
+              <div className="md:col-span-5">
+                <label className={`flex items-center gap-2 text-xs ${blueprintId ? 'text-slate-700 dark:text-slate-200' : 'text-slate-400'}`}>
+                  <input
+                    type="checkbox"
+                    disabled={!blueprintId}
+                    checked={Boolean(blueprintId && includeBlueprintAnnex)}
+                    onChange={(e) => setIncludeBlueprintAnnex(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300"
+                  />
+                  Intégrer ce cahier des charges en annexe du devis (PDF & partage)
+                </label>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div>
           <div className="mb-2 flex items-center justify-between">
@@ -279,6 +385,11 @@ export function QuoteModal({
                   <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
                     <span>Acompte attendu ({depositPct} %)</span>
                     <span className="font-mono tabular-nums">{formatMoney(depositVal, cur)}</span>
+                  </div>
+                )}
+                {blueprintId && includeBlueprintAnnex && selectedBlueprint && (
+                  <div className="mt-2 border-t border-slate-200 pt-2 text-xs text-blue-700 dark:border-slate-700 dark:text-blue-300">
+                    Annexe incluse : CDC {selectedBlueprint.number} ({selectedBlueprint.appName})
                   </div>
                 )}
               </div>

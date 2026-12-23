@@ -71,50 +71,68 @@ export function DashboardView({
   return (
     <div className="space-y-6">
 
-      {/* Parcours de commercialisation */}
+      {/* Parcours de commercialisation (6 étapes) */}
       <SectionCard
-        title="Parcours de commercialisation"
-        subtitle="Du besoin client jusqu’à la licence AppForge V3 active"
+        title="Parcours de commercialisation complet"
+        subtitle="Du besoin identifié au devis annexé, paiement validé, projet livré et licence AppForge V3 active"
         action={
-          can(member.role, 'reporting', 'r') ? (
-            <Button size="sm" variant="secondary" onClick={() => onNavigate('reporting')}>
-              Statistiques & BI →
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onClick={() => onNavigate('guide')}>
+              Guide parcours
             </Button>
-          ) : undefined
+            {can(member.role, 'reporting', 'r') && (
+              <Button size="sm" variant="secondary" onClick={() => onNavigate('reporting')}>
+                Statistiques & BI →
+              </Button>
+            )}
+          </div>
         }
       >
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           {[
             {
-              label: '1. Prospects',
+              label: '1. Prospects & CRM',
+              hint: 'Qualification du besoin',
               count: state.leads.filter((l) => !l.clientId).length,
               route: 'crm' as RouteId,
               cardClass: 'border-sky-200 bg-sky-50/70 hover:border-sky-400 dark:border-sky-900/60 dark:bg-sky-950/30',
               textClass: 'text-sky-700 dark:text-sky-300',
             },
             {
-              label: '2. Conceptions',
+              label: '2. Conception guidée',
+              hint: 'Cahier des charges + IA',
               count: state.blueprints.length,
               route: 'conception' as RouteId,
               cardClass: 'border-violet-200 bg-violet-50/70 hover:border-violet-400 dark:border-violet-900/60 dark:bg-violet-950/30',
               textClass: 'text-violet-700 dark:text-violet-300',
             },
             {
-              label: '3. Devis ouverts',
+              label: '3. Devis + Annexe CDC',
+              hint: 'Chiffrage & partage',
               count: k.devisAttente,
               route: 'ventes' as RouteId,
               cardClass: 'border-amber-200 bg-amber-50/70 hover:border-amber-400 dark:border-amber-900/60 dark:bg-amber-950/30',
               textClass: 'text-amber-700 dark:text-amber-300',
             },
             {
-              label: '4. Projets actifs',
+              label: '4. Commande & Paiement',
+              hint: 'Acompte & validation',
+              count: k.commandesEnCours,
+              route: 'ventes' as RouteId,
+              cardClass: 'border-orange-200 bg-orange-50/70 hover:border-orange-400 dark:border-orange-900/60 dark:bg-orange-950/30',
+              textClass: 'text-orange-700 dark:text-orange-300',
+            },
+            {
+              label: '5. Livraison Circuit B',
+              hint: 'Réalisation & recette',
               count: k.projetsProduction,
               route: 'projets' as RouteId,
               cardClass: 'border-indigo-200 bg-indigo-50/70 hover:border-indigo-400 dark:border-indigo-900/60 dark:bg-indigo-950/30',
               textClass: 'text-indigo-700 dark:text-indigo-300',
             },
             {
-              label: '5. Licences V3',
+              label: '6. Licences V3 & SAV',
+              hint: 'Activation Cloudflare D1',
               count: k.licencesActives,
               route: 'licences' as RouteId,
               cardClass: 'border-emerald-200 bg-emerald-50/70 hover:border-emerald-400 dark:border-emerald-900/60 dark:bg-emerald-950/30',
@@ -129,9 +147,40 @@ export function DashboardView({
             >
               <div className={`text-[11px] font-semibold ${step.textClass}`}>{step.label}</div>
               <div className="mt-0.5 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">{step.count}</div>
+              <div className="truncate text-[10px] text-slate-500 dark:text-slate-400">{step.hint}</div>
             </button>
           ))}
         </div>
+
+        {/* Prochaines actions immédiates dans le parcours */}
+        {(() => {
+          const bpSansDevis = state.blueprints.filter(
+            (b) => b.status === 'validé client' && !b.quoteId && !state.quotes.some((q) => q.blueprintId === b.id)
+          ).length;
+          const devisAcceptesSansCmd = state.quotes.filter(
+            (q) => q.status === 'accepté' && !state.orders.some((o) => o.quoteId === q.id)
+          ).length;
+          const actions: Array<{ label: string; route: RouteId }> = [];
+          if (bpSansDevis > 0) actions.push({ label: `${bpSansDevis} cahier(s) validé(s) à convertir en devis avec annexe`, route: 'conception' });
+          if (devisAcceptesSansCmd > 0) actions.push({ label: `${devisAcceptesSansCmd} devis accepté(s) prêt(s) pour bon de commande`, route: 'ventes' });
+          if (k.paiementsAttenteCount > 0) actions.push({ label: `${k.paiementsAttenteCount} paiement(s) en attente de validation Direction`, route: 'ventes' });
+          if (actions.length === 0) return null;
+          return (
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Actions recommandées :</span>
+              {actions.map((act) => (
+                <button
+                  key={act.label}
+                  type="button"
+                  onClick={() => onNavigate(act.route)}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-blue-400 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:text-blue-300"
+                >
+                  {act.label} →
+                </button>
+              ))}
+            </div>
+          );
+        })()}
       </SectionCard>
 
       {/* Primary financial KPIs */}

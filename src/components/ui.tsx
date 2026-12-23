@@ -60,10 +60,11 @@ export function Input({
   className = '',
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement>) {
+  const hasWidth = /\bw-[a-zA-Z0-9_-]+/.test(className);
   return (
     <input
       {...props}
-      className={`w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 ${className}`}
+      className={`${hasWidth ? '' : 'w-full'} rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 ${className}`}
     />
   );
 }
@@ -73,10 +74,11 @@ export function Select({
   children,
   ...props
 }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  const hasWidth = /\bw-[a-zA-Z0-9_-]+/.test(className);
   return (
     <select
       {...props}
-      className={`w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${className}`}
+      className={`${hasWidth ? '' : 'w-full'} rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${className}`}
     >
       {children}
     </select>
@@ -127,7 +129,7 @@ export function SearchBar({
   className?: string;
 }) {
   return (
-    <div className={`relative w-full max-w-xs ${className}`}>
+    <div className={`relative w-48 sm:w-60 ${className}`}>
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
       <Input
         value={value}

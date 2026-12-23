@@ -58,29 +58,69 @@ export function CatalogueView({
   const canWrite = can(member.role, 'catalogue', 'w');
   const cur = state.config.currency || 'Ar';
   const [q, setQ] = useState('');
+  const [typeFilter, setTypeFilter] = useState('tous');
+  const [statusFilter, setStatusFilter] = useState('tous');
+  const [policyFilter, setPolicyFilter] = useState<'tous' | 'cloud' | 'collab' | 'solo'>('tous');
+  const [sortBy, setSortBy] = useState<'name' | 'price_desc' | 'price_asc' | 'licenses_desc'>('name');
   const [modal, setModal] = useState<{ open: boolean; editing: ProductRecord | null }>({ open: false, editing: null });
-
-  const filtered = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return state.products.filter(
-      (p) =>
-        !term ||
-        [p.name, p.identifiant, p.type, p.category, p.currentVersion].join(' ').toLowerCase().includes(term)
-    );
-  }, [state.products, q]);
 
   const activeLicenseCount = (productId: string) =>
     state.licenses.filter((l) => l.productId === productId && l.status === 'active').length;
 
+  const filtered = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const list = state.products.filter((p) => {
+      if (typeFilter !== 'tous' && p.type !== typeFilter) return false;
+      if (statusFilter !== 'tous' && p.status !== statusFilter) return false;
+      if (policyFilter === 'cloud' && !p.cloudEnabled) return false;
+      if (policyFilter === 'collab' && !p.collaborationEnabled) return false;
+      if (policyFilter === 'solo' && p.collaborationEnabled) return false;
+      if (!term) return true;
+      return [p.name, p.identifiant, p.type, p.category, p.currentVersion].join(' ').toLowerCase().includes(term);
+    });
+    return [...list].sort((a, b) => {
+      if (sortBy === 'price_desc') return (b.price || 0) - (a.price || 0);
+      if (sortBy === 'price_asc') return (a.price || 0) - (b.price || 0);
+      if (sortBy === 'licenses_desc') return activeLicenseCount(b.id) - activeLicenseCount(a.id);
+      return a.name.localeCompare(b.name, 'fr');
+    });
+  }, [state.products, state.licenses, q, typeFilter, statusFilter, policyFilter, sortBy]);
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SearchBar value={q} onChange={setQ} placeholder="Rechercher nom, Product ID, type, version…" />
-        {canWrite && (
-          <Button variant="primary" size="sm" onClick={() => setModal({ open: true, editing: null })}>
-            <Plus className="h-3.5 w-3.5" /> Application / Produit
-          </Button>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchBar value={q} onChange={setQ} placeholder="Nom, Product ID, type, version…" />
+          <Select aria-label="Type produit" className="w-auto" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+            <option value="tous">Tous types</option>
+            {PRODUCT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+          </Select>
+          <Select aria-label="Politique V3" className="w-auto" value={policyFilter} onChange={(e) => setPolicyFilter(e.target.value as typeof policyFilter)}>
+            <option value="tous">Toute politique V3</option>
+            <option value="cloud">Cloud activé</option>
+            <option value="collab">Collaboratif</option>
+            <option value="solo">Mono-utilisateur</option>
+          </Select>
+          <Select aria-label="Statut produit" className="w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="tous">Tous statuts</option>
+            <option value="actif">Actif</option>
+            <option value="inactif">Inactif</option>
+          </Select>
+          <Select aria-label="Tri catalogue" className="w-auto" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)}>
+            <option value="name">Tri : Nom A→Z</option>
+            <option value="price_desc">Tri : Prix décroissant</option>
+            <option value="price_asc">Tri : Prix croissant</option>
+            <option value="licenses_desc">Tri : Licences actives</option>
+          </Select>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300">{filtered.length} produit(s)</span>
+          {canWrite && (
+            <Button variant="primary" size="sm" onClick={() => setModal({ open: true, editing: null })}>
+              <Plus className="h-3.5 w-3.5" /> Application / Produit
+            </Button>
+          )}
+        </div>
       </div>
 
       {filtered.length ? (

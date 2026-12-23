@@ -12,6 +12,7 @@ import {
   Printer,
   ReceiptText,
   Save,
+  Share2,
   Sparkles,
   Trash2,
   Wand2,
@@ -94,6 +95,7 @@ export function BlueprintView({
   onCreateProjectFromBlueprint,
   onCreateProductFromBlueprint,
   onPrintBlueprint,
+  onShareBlueprint,
   onOpenAssistant,
   notify,
 }: {
@@ -143,6 +145,7 @@ export function BlueprintView({
     description: string;
   }) => Promise<string | null>;
   onPrintBlueprint?: (bp: BlueprintRecord) => void;
+  onShareBlueprint?: (bp: BlueprintRecord) => void;
   onOpenAssistant?: (initialPrompt: string) => void;
   notify: (text: string, kind?: 'ok' | 'err' | 'info') => void;
 }) {
@@ -152,6 +155,10 @@ export function BlueprintView({
 
   const [mode, setMode] = useState<'list' | 'wizard'>(initialLeadId || initialClientId ? 'wizard' : 'list');
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('tous');
+  const [offerFilter, setOfferFilter] = useState('tous');
+  const [linkFilter, setLinkFilter] = useState<'tous' | 'sans_devis' | 'avec_devis' | 'en_projet'>('tous');
+  const [sortBy, setSortBy] = useState<'recent' | 'price_desc' | 'price_asc' | 'completeness_desc' | 'name'>('recent');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState<BlueprintStatus>('brouillon');
@@ -208,14 +215,31 @@ export function BlueprintView({
 
   const filteredList = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return state.blueprints.filter((b) => {
+    const list = state.blueprints.filter((b) => {
+      if (statusFilter !== 'tous' && b.status !== statusFilter) return false;
+      const parsed = parseBlueprintSpec(b.specJson);
+      if (offerFilter !== 'tous' && parsed.offerTier !== offerFilter) return false;
+      const linkedQuote = state.quotes.find((q) => q.id === b.quoteId || q.blueprintId === b.id);
+      if (linkFilter === 'sans_devis' && linkedQuote) return false;
+      if (linkFilter === 'avec_devis' && !linkedQuote) return false;
+      if (linkFilter === 'en_projet' && !b.projectId) return false;
       if (!term) return true;
       const cliName = state.clients.find((c) => c.id === b.clientId)?.name || '';
-      return [b.number, b.appName, b.productCode, b.status, cliName].some((v) =>
+      const leadName = state.leads.find((l) => l.id === b.leadId)?.company || '';
+      return [b.number, b.appName, b.productCode, b.status, cliName, leadName, parsed.sector, parsed.offerTier].some((v) =>
         String(v || '').toLowerCase().includes(term)
       );
     });
-  }, [state.blueprints, state.clients, search]);
+    return [...list].sort((a, b) => {
+      if (sortBy === 'price_desc') return (b.estimatedPrice || 0) - (a.estimatedPrice || 0);
+      if (sortBy === 'price_asc') return (a.estimatedPrice || 0) - (b.estimatedPrice || 0);
+      if (sortBy === 'completeness_desc') {
+        return computeCompleteness(parseBlueprintSpec(b.specJson)).score - computeCompleteness(parseBlueprintSpec(a.specJson)).score;
+      }
+      if (sortBy === 'name') return a.appName.localeCompare(b.appName);
+      return b.number.localeCompare(a.number);
+    });
+  }, [state.blueprints, state.clients, state.leads, state.quotes, search, statusFilter, offerFilter, linkFilter, sortBy]);
 
   const startNew = (lead?: string, client?: string) => {
     setEditingId(null);
@@ -387,12 +411,62 @@ export function BlueprintView({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={search} onChange={setSearch} placeholder="Nom, code, client…" />
+            <SearchBar value={search} onChange={setSearch} placeholder="Nom, code, client, secteur…" />
             {canWrite && (
               <Button variant="primary" size="sm" onClick={() => startNew()}>
                 <Plus className="h-3.5 w-3.5" /> Nouvelle conception
               </Button>
             )}
+          </div>
+        </div>
+
+        {/* Advanced filter & sort bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center gap-2">
+            <Select aria-label="Statut conception" className="w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="tous">Tous statuts</option>
+              <option value="brouillon">Brouillon</option>
+              <option value="validé client">Validé client</option>
+              <option value="devis créé">Devis créé</option>
+              <option value="en projet">En projet</option>
+            </Select>
+            <Select aria-label="Gamme offre" className="w-auto" value={offerFilter} onChange={(e) => setOfferFilter(e.target.value)}>
+              <option value="tous">Toutes offres</option>
+              <option value="Starter Local">Starter Local</option>
+              <option value="Business Pro">Business Pro</option>
+              <option value="Multi-Utilisateurs Cloud">Multi-Utilisateurs Cloud</option>
+              <option value="Sur-mesure Entreprise">Sur-mesure Entreprise</option>
+            </Select>
+            <Select aria-label="Liaison devis/projet" className="w-auto" value={linkFilter} onChange={(e) => setLinkFilter(e.target.value as typeof linkFilter)}>
+              <option value="tous">Tout avancement</option>
+              <option value="sans_devis">Sans devis associé</option>
+              <option value="avec_devis">Avec devis / annexe</option>
+              <option value="en_projet">Déjà en projet Circuit B</option>
+            </Select>
+            <Select aria-label="Tri conceptions" className="w-auto" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)}>
+              <option value="recent">Tri : Plus récents</option>
+              <option value="price_desc">Tri : Budget décroissant</option>
+              <option value="price_asc">Tri : Budget croissant</option>
+              <option value="completeness_desc">Tri : Complétude %</option>
+              <option value="name">Tri : Nom A→Z</option>
+            </Select>
+            {(statusFilter !== 'tous' || offerFilter !== 'tous' || linkFilter !== 'tous' || search) && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setSearch('');
+                  setStatusFilter('tous');
+                  setOfferFilter('tous');
+                  setLinkFilter('tous');
+                }}
+              >
+                Réinitialiser
+              </Button>
+            )}
+          </div>
+          <div className="font-mono text-slate-600 dark:text-slate-300 tabular-nums">
+            {filteredList.length} dossier(s) · Total estimé : {formatMoney(filteredList.reduce((s, x) => s + (x.estimatedPrice || 0), 0), cur)}
           </div>
         </div>
 
@@ -413,6 +487,7 @@ export function BlueprintView({
             {filteredList.map((bp) => {
               const cliName = state.clients.find((c) => c.id === bp.clientId)?.name;
               const leadName = state.leads.find((l) => l.id === bp.leadId)?.company || state.leads.find((l) => l.id === bp.leadId)?.name;
+              const linkedQuote = state.quotes.find((q) => q.id === bp.quoteId || q.blueprintId === bp.id);
               const parsed = parseBlueprintSpec(bp.specJson);
               const comp = computeCompleteness(parsed);
               return (
@@ -432,9 +507,24 @@ export function BlueprintView({
                     {(cliName || leadName) && <div>Client / prospect : <span className="text-slate-700 dark:text-slate-200">{cliName || leadName}</span></div>}
                     <div>Estimation : <span className="font-mono tabular-nums text-slate-800 dark:text-slate-200">{formatMoney(bp.estimatedPrice, cur)}</span></div>
                     <div>Créé le <span className="font-mono">{dateFr(bp.createdDay)}</span> · Complétude <span className="font-mono">{comp.score} %</span></div>
+                    {linkedQuote && (
+                      <div className="text-[11px] font-medium text-blue-700 dark:text-blue-300">
+                        Annexe devis : {linkedQuote.number} ({linkedQuote.status})
+                      </div>
+                    )}
                   </div>
                   <div className="mt-3 flex flex-wrap gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                     <Button size="sm" variant="primary" onClick={() => openExisting(bp)}>Ouvrir</Button>
+                    {onPrintBlueprint && (
+                      <Button size="sm" variant="ghost" title="Imprimer PDF" onClick={() => onPrintBlueprint(bp)}>
+                        <Printer className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                    {onShareBlueprint && (
+                      <Button size="sm" variant="ghost" title="Partager WhatsApp / Messenger / Texte" onClick={() => onShareBlueprint(bp)}>
+                        <Share2 className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
                     {canWrite && (
                       <Button size="sm" variant="secondary" onClick={() => duplicateExisting(bp)}>
                         <Copy className="h-3.5 w-3.5" /> Variante
@@ -1139,6 +1229,33 @@ export function BlueprintView({
                     }}
                   >
                     <Printer className="h-3.5 w-3.5" /> Imprimer PDF
+                  </Button>
+                )}
+                {onShareBlueprint && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={async () => {
+                      const saved = await handleSave();
+                      if (!saved) return;
+                      onShareBlueprint({
+                        id: saved.id,
+                        number: saved.number,
+                        appName: spec.appName.trim(),
+                        productCode: normalizeProductCode(spec.productCode || spec.appName),
+                        status,
+                        leadId,
+                        clientId,
+                        productId,
+                        projectId,
+                        quoteId,
+                        estimatedPrice: spec.estimatedPrice > 0 ? spec.estimatedPrice : suggestedPrice,
+                        specJson: JSON.stringify(spec),
+                        createdDay: isoDay(),
+                      });
+                    }}
+                  >
+                    <Share2 className="h-3.5 w-3.5" /> Partager
                   </Button>
                 )}
                 <Button size="sm" variant="primary" onClick={() => void copyPrompt()}>
