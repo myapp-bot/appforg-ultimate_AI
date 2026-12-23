@@ -11,6 +11,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install
-        working-directory: tests
       - run: npm test
-        working-directory: tests
+      - run: npm run lint
+      - run: npm run build

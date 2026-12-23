@@ -1,1 +1,98 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --app-font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --app-font-display: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --app-accent: #2563eb;
+  --app-accent-hover: #1d4ed8;
+  --app-accent-soft: #eff6ff;
+  --app-accent-text: #1d4ed8;
+}
+
+.dark {
+  --app-accent-soft: rgba(37, 99, 235, 0.16);
+  --app-accent-text: #93c5fd;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--app-font-sans);
+    min-height: 100%;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--app-font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+  }
+}
+
+.btn-accent-primary {
+  background-color: var(--app-accent);
+  color: #ffffff;
+}
+.btn-accent-primary:hover:not(:disabled) {
+  background-color: var(--app-accent-hover);
+}
+.nav-accent-active {
+  background-color: var(--app-accent-soft);
+  color: var(--app-accent-text);
+}
+.accent-text {
+  color: var(--app-accent-text);
+}
+.accent-bg {
+  background-color: var(--app-accent);
+}
+
+/* Smooth print output */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #print-document,
+  #print-document * {
+    visibility: visible !important;
+  }
+  #print-document {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 28px !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
